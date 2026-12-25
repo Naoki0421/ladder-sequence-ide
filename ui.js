@@ -161,13 +161,13 @@ const joints = (g, r, c) => { const w = g.rows[r]; return !!w.c[c - 1] + !!(c < 
 const hit = (i, r, c, x, y, w, h) => `<rect class="hit" data-p="${i},${r},${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
 function drawLadder() {
-  const n = E.shown(P), cw = 70, ch = 64, x0 = 28, xc = x0 + n * cw, W = xc + 92, D = selDev();
+  const n = E.shown(P), cw = 74, ch = 74, x0 = 30, xc = x0 + n * cw, W = xc + 92, D = selDev();
   let y = 6, o = '';
   P.rungs.forEach((g, i) => {
-    const top = y, I = amps(g, i); let fo = ''; y += 22;
-    o += tx(x0 + 8, top + 16, g.note || `回路${i + 1}`, 'note', 'start') + tx(13, y + 37, i + 1);
+    const top = y, I = amps(g, i); let fo = ''; y += 24;
+    o += tx(x0 + 8, top + 16, g.note || `回路${i + 1}`, 'note', 'start') + tx(13, y + 40, i + 1);
     g.rows.forEach((w, r) => {
-      const Y = y + r * ch + 32;
+      const Y = y + r * ch + 35;
       for (let c = 0; c < n; c++) {
         const x = x0 + c * cw, e = w.c[c], a = live(i, r, c), b = a && closed(i, r, c, e), m = x + cw / 2;
         if (e?.d && e.d === D) o += `<rect class="same" x="${x + 4}" y="${Y - 29}" width="${cw - 8}" height="58"/>`;
@@ -181,7 +181,7 @@ function drawLadder() {
         }
         fo += fl(x, Y, x + cw, Y, I.h[r]?.[c]);
         if (isSel(i, r, c)) o += `<rect class="pick1" x="${x + 2}" y="${Y - 30}" width="${cw - 4}" height="60"/>`;
-        o += hit(i, r, c, x, Y - 32, cw, ch);
+        o += hit(i, r, c, x, Y - 35, cw, ch);
       }
       for (let c = 1; c <= COLS; c++) {
         if (c >= n && c < COLS) continue;
@@ -201,9 +201,9 @@ function drawLadder() {
         o += tx(m, Y - 18, d, 'd' + (hot && running ? ' on' : '')) + tx(m, Y + 28, (w.o.t === 'out' && amount(d)) || short(E.dev(P, d).n));
       } else o += `<circle class="pt" cx="${m}" cy="${Y}" r="2"/>`;
       if (isSel(i, r, COLS)) o += `<rect class="pick1" x="${xc + 2}" y="${Y - 30}" width="88" height="60"/>`;
-      o += hit(i, r, COLS, xc, Y - 32, 92, ch);
+      o += hit(i, r, COLS, xc, Y - 35, 92, ch);
     });
-    o += fo; y += g.rows.length * ch + 6;
+    o += fo; y += g.rows.length * ch + 12;
   });
   return `<svg viewBox="0 0 ${W + 6} ${y}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * .74)}px;height:auto;${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
 }
@@ -232,7 +232,7 @@ function coilSym(o, k, on, a, half) {
   return s + box;
 }
 function drawSeq() {
-  const V = ori === 'v', step = V ? 72 : 96, pitch = V ? 104 : 96, D = selDev(), half = step / 2, cs = V ? 78 : 90, bus = V ? 34 : 40;
+  const V = ori === 'v', step = V ? 80 : 104, pitch = V ? 112 : 104, D = selDev(), half = step / 2, cs = V ? 84 : 96, bus = V ? 34 : 40;
   // どの行でも横線だけの列は、つめて描く
   const show = [];
   for (let c = 0; c < COLS; c++) show[c] = P.rungs.some(g => g.rows.some((w, r) => w.c[c]?.d || (!w.c[c] && c > 0 && (w.c[c - 1] || w.v[c] || g.rows[r - 1]?.v[c]) && ((c < COLS - 1 && w.c[c + 1]) || w.v[c + 1] || g.rows[r - 1]?.v[c + 1]))));
@@ -283,7 +283,7 @@ function drawSeq() {
         o += label(m, A, E.sym(P, d), d, (w.o.t === 'out' && d[0] === 'T' && secs(dv.p * 100) + '秒') || (w.o.t === 'out' && d[0] === 'C' && dv.p + '回') || dv.n, hot, dv.k === 'sv' ? 14 : 5) + hitS(i, r, COLS, m, A, cs);
       }
     });
-    ac += g.rows.length * pitch + 8;
+    ac += g.rows.length * pitch + 12;
   });
   const far = ac - pitch + (V ? 90 : 44), W = V ? far + 14 : end + 34, H = V ? end + 26 : far + 6;
   const [px, py] = pt(bus, 26), [nx, ny] = pt(end, 26);
@@ -385,7 +385,7 @@ function record() {
 }
 function drawChart() {
   const el = $('chart'); if (tab !== 'op' || !el.clientWidth) return;
-  const W = Math.max(260, el.clientWidth - 28), x0 = 92, rh = 24, u = used(), H = u.length * rh + 24, t1 = Math.max(SPAN, S.t), X = t => x0 + (t - t1 + SPAN) / SPAN * (W - x0 - 6);
+  const W = Math.max(260, el.clientWidth - 28), x0 = 92, rh = 27, u = used(), H = u.length * rh + 24, t1 = Math.max(SPAN, S.t), X = t => x0 + (t - t1 + SPAN) / SPAN * (W - x0 - 6);
   let o = '';
   for (let s = Math.ceil((t1 - SPAN) / 2000) * 2000; s <= t1; s += 2000) o += `<line x1="${X(s)}" x2="${X(s)}" y1="0" y2="${H - 20}" stroke="var(--line)"/>` + (X(s) < W - 20 ? tx(X(s), H - 4, s / 1000 + '秒') : '');
   u.forEach((d, i) => {

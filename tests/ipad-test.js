@@ -9,6 +9,7 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
     A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); // 押すところは、どれも縦44px以上・横36px以上
     const small = await g.evaluate(() => [...document.querySelectorAll('button,select,label.ck')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.a || e.dataset.v || e.dataset.o || e.textContent, e.offsetWidth, e.offsetHeight]).filter(([, w, h]) => w < 36 || h < 44)); A.deepEqual(small, []);
     A(await g.evaluate(() => document.getElementById('ins').offsetHeight < 50), n + ' settings one line');
+    A(await g.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); return [...document.querySelectorAll('#board .dv')].every(x => x.getBoundingClientRect().bottom <= Math.min(b.bottom, innerHeight) + 1 && x.getBoundingClientRect().top < b.top + 60); }), n + ' panel one row');
     A(await g.evaluate(() => { const h = document.querySelector('header'); return h.lastElementChild.getBoundingClientRect().right <= innerWidth + 1 && h.offsetHeight < 50; }), n + ' header');
     await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
     await g.tap('#lad [data-p="1,0,0"]'); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
