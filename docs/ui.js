@@ -205,7 +205,7 @@ function drawLadder() {
     });
     o += fo; y += g.rows.length * ch + 12;
   });
-  return `<svg viewBox="0 0 ${W + 6} ${y}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * .74)}px;height:auto;${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W + 6} ${y}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * (n > 6 ? .74 : .66))}px;height:auto;${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
 }
 
 // シーケンス図の記号。流れの向きを +x、縦書きの左側を -y として描き、向きに合わせて回す
