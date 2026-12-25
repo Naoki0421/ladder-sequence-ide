@@ -20,10 +20,12 @@ editing = isTask() || !lesson();
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ p: P, lid, ori, view })); } catch { /* 保存できない環境 */ } };
 
 /* ---------- 編集 ---------- */
+const lastCol = () => E.shown(P) - 1;
 const cellAt = s => { const w = P.rungs[s.i]?.rows[s.r]; return !w ? null : s.c === COLS ? w.o : w.c[s.c]; };
 function fixSel() {
   sel.i = Math.max(0, Math.min(sel.i, P.rungs.length - 1));
   sel.r = Math.max(0, Math.min(sel.r, P.rungs[sel.i].rows.length - 1));
+  if (sel.c < COLS) sel.c = Math.min(sel.c, lastCol());
 }
 function edit(fn) {
   const before = JSON.stringify({ p: P, lid });
@@ -64,8 +66,17 @@ function tidy(g) {
 }
 const actions = {
   no: g => put(g, 'no'), nc: g => put(g, 'nc'),
-  w(g, w) { if (sel.c === COLS) return false; w.c[sel.c] = { t: 'w' }; if (sel.c < COLS) sel.c++; },
+  w(g, w) { if (sel.c === COLS) return false; if (sel.c === lastCol()) { for (let c = sel.c; c < COLS; c++) w.c[c] = { t: 'w' }; sel.c = COLS; } else w.c[sel.c++] = { t: 'w' }; },
   coil: (g, w) => load(g, w, 'mc'), motor: (g, w) => load(g, w, 'm'), lamp: (g, w) => load(g, w, 'sl'), timer: (g, w) => load(g, w, 'tlr'),
+  ser(g, w) {
+    let c = sel.c;
+    // コイルを選んでいるときは、その行の最後の接点のとなりに足す
+    if (c === COLS) { c = COLS - 1; while (c > 0 && !w.c[c]?.d) c--; if (!w.c[c]?.d) { sel.c = 0; return put(g, 'no'); } }
+    if (!w.c[c]?.d) { sel.c = c; return put(g, 'no', nextX(g)); }
+    const d = nextX(g), p = E.series(g, sel.r, c, { t: 'no', d });
+    if (p < 0) return say(`直列は${COLS}個までです`);
+    E.dev(P, d); sel.c = p;
+  },
   or(g) {
     if (sel.c === COLS) return say('並列にしたい接点を選んでから押してください');
     if (g.rows.length >= 8) return say('1つの回路は8行までです');
@@ -75,13 +86,14 @@ const actions = {
     g.rows.splice(sel.r + 1, 0, n); sel.r++;
   },
   v(g, w) {
-    const c = Math.min(sel.c + 1, COLS);
+    const c = sel.c >= lastCol() ? COLS : sel.c + 1;
     if (sel.r === g.rows.length - 1) { if (g.rows.length >= 8) return say('1つの回路は8行までです'); g.rows.push(E.newRow()); }
     w.v[c] = w.v[c] ? 0 : 1; if (!w.v[c]) tidy(g);
   },
   del(g, w) {
     if (sel.c === COLS) w.o = null;
-    else w.c[sel.c] = sel.r === 0 && w.c[sel.c]?.d ? { t: 'w' } : null;
+    else if (sel.r === 0 && w.c[sel.c]?.d) w.c[sel.c] = { t: 'w' };
+    else for (let c = sel.c, end = sel.c === lastCol() ? COLS : c + 1; c < end; c++) w.c[c] = null;
     tidy(g);
   },
   add() { if (P.rungs.length >= 60) return say('回路は60個までです'); P.rungs.splice(sel.i + 1, 0, E.newRung()); sel = { i: sel.i + 1, r: 0, c: 0 }; },
@@ -99,18 +111,20 @@ function load(g, w, k) {
   }
   for (let c = COLS - 1; c >= 0 && !w.c[c] && !(g.rows[sel.r].v[c + 1] || g.rows[sel.r - 1]?.v[c + 1]); c--) w.c[c] = { t: 'w' };
 }
-function put(g, t) {
+// この回路でまだ使っていない入力。インターロックの接点などを足すときの、最初の番号
+const nextX = g => { const u = new Set(g.rows.flatMap(w => w.c.map(e => e?.d))); for (let n = 0; n < E.LIMIT.X; n++) if (!u.has('X' + n)) return 'X' + n; return 'X0'; };
+function put(g, t, d0 = 'X0') {
   const w = g.rows[sel.r];
   if (sel.c === COLS) return say('右はしはコイルの場所です。接点は、左のマスに置いてください');
-  const d = w.c[sel.c]?.d || 'X0'; E.dev(P, d); w.c[sel.c] = { t, d };
+  const d = w.c[sel.c]?.d || d0; E.dev(P, d); w.c[sel.c] = { t, d };
 }
 function move(n) { const j = sel.i + n; if (j < 0 || j >= P.rungs.length) return; const [g] = P.rungs.splice(sel.i, 1); P.rungs.splice(j, 0, g); sel.i = j; }
-const act = a => edit(() => actions[a](P.rungs[sel.i], P.rungs[sel.i].rows[sel.r]));
+const act = a => { edit(() => actions[a](P.rungs[sel.i], P.rungs[sel.i].rows[sel.r])); $('lad').querySelector('.pick1')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
 let sayT = 0;
 function say(m) { $('stat').textContent = m; sayT = Date.now() + 5000; return false; }
 function arrow(k) {
-  if (k === 'ArrowLeft') sel.c = Math.max(0, sel.c - 1);
-  if (k === 'ArrowRight') sel.c = Math.min(COLS, sel.c + 1);
+  if (k === 'ArrowLeft') sel.c = sel.c === COLS ? lastCol() : Math.max(0, sel.c - 1);
+  if (k === 'ArrowRight') sel.c = sel.c >= lastCol() ? COLS : sel.c + 1;
   if (k === 'ArrowDown') { if (sel.r < P.rungs[sel.i].rows.length - 1) sel.r++; else if (sel.i < P.rungs.length - 1) { sel.i++; sel.r = 0; } }
   if (k === 'ArrowUp') { if (sel.r > 0) sel.r--; else if (sel.i > 0) { sel.i--; sel.r = P.rungs[sel.i].rows.length - 1; } }
   drawIns(); drawPics();
@@ -147,14 +161,14 @@ const joints = (g, r, c) => { const w = g.rows[r]; return !!w.c[c - 1] + !!(c < 
 const hit = (i, r, c, x, y, w, h) => `<rect class="hit" data-p="${i},${r},${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
 function drawLadder() {
-  const cw = 76, ch = 72, x0 = 34, xc = x0 + COLS * cw, W = xc + 104, D = selDev();
+  const n = E.shown(P), cw = 76, ch = 72, x0 = 34, xc = x0 + n * cw, W = xc + 104, D = selDev();
   let y = 6, o = '';
   P.rungs.forEach((g, i) => {
     const top = y, I = amps(g, i); let fo = ''; y += 26;
     o += tx(x0 + 8, top + 18, g.note || `回路${i + 1}`, 'note', 'start') + tx(16, y + 41, i + 1);
     g.rows.forEach((w, r) => {
       const Y = y + r * ch + 36;
-      for (let c = 0; c < COLS; c++) {
+      for (let c = 0; c < n; c++) {
         const x = x0 + c * cw, e = w.c[c], a = live(i, r, c), b = a && closed(i, r, c, e), m = x + cw / 2;
         if (e?.d && e.d === D) o += `<rect class="same" x="${x + 4}" y="${Y - 33}" width="${cw - 8}" height="66" rx="8"/>`;
         if (!e) o += `<circle class="pt" cx="${m}" cy="${Y}" r="2"/>`;
@@ -170,7 +184,8 @@ function drawLadder() {
         o += hit(i, r, c, x, Y - 36, cw, ch);
       }
       for (let c = 1; c <= COLS; c++) {
-        const x = x0 + c * cw;
+        if (c >= n && c < COLS) continue;
+        const x = x0 + Math.min(c, n) * cw;
         if (w.v[c]) { o += ln(x, Y, x, Y + ch, live(i, r, c)); fo += fl(x, Y, x, Y + ch, I.v[r]?.[c]); }
         if (joints(g, r, c) > 2) o += `<circle class="dot ${live(i, r, c) ? 'on' : ''}" cx="${x}" cy="${Y}" r="3.5"/>`;
       }
@@ -190,7 +205,7 @@ function drawLadder() {
     });
     o += fo; y += g.rows.length * ch + 6;
   });
-  return `<svg viewBox="0 0 ${W + 6} ${y}" width="${W + 6}" height="${y}" style="max-width:100%;min-width:${Math.min(W, 440)}px;height:auto;${phase()}">${ln(x0, 26, x0, y - 6, running)}${ln(W, 26, W, y - 6)}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W + 6} ${y}" width="${W + 6}" height="${y}" style="max-width:100%;min-width:${Math.round(W * .74)}px;height:auto;${phase()}">${ln(x0, 26, x0, y - 6, running)}${ln(W, 26, W, y - 6)}${o}</svg>`;
 }
 
 // シーケンス図の記号。流れの向きを +x、縦書きの左側を -y として描き、向きに合わせて回す
@@ -452,7 +467,7 @@ $('ed').onclick = () => { editing = !editing; drawTabs(); };
 $('ori').onclick = () => { ori = ori === 'v' ? 'h' : 'v'; keep(); drawTabs(); drawPics(); };
 $('edit').onclick = e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); };
 $('say').onclick = e => {
-  if (e.target.id === 'judge') { results = E.runTest(clone(P), lesson().steps); drawSay(); }
+  if (e.target.id === 'judge') { results = E.runTest(clone(P), lesson().steps, lesson().ban); drawSay(); }
   if (e.target.id === 'hint') { hint = !hint; drawSay(); }
   if (e.target.id === 'ans') { edit(() => { P = clone(lesson().sol); resetSim(); }); say('解答例です。「戻る」で自分の回路にもどれます'); }
 };
@@ -467,7 +482,7 @@ for (const id of ['lad', 'seq']) {
     const [i, r, c] = h.dataset.p.split(',').map(Number); sel = { i, r, c }; drawIns(); drawPics(); drawLint();
   });
 }
-const KEYS = { a: 'no', b: 'nc', w: 'w', o: 'coil', m: 'motor', l: 'lamp', t: 'timer', p: 'or', v: 'v', Delete: 'del', Backspace: 'del' };
+const KEYS = { a: 'no', b: 'nc', w: 'w', o: 'coil', m: 'motor', l: 'lamp', t: 'timer', s: 'ser', p: 'or', v: 'v', Delete: 'del', Backspace: 'del' };
 const typing = t => t.matches?.('input:not([type=checkbox]),select,textarea') || t.closest?.('dialog');
 const digits = {};
 addEventListener('keydown', e => {
@@ -539,7 +554,7 @@ $('load').onclick = () => loadText($('txt').value);
 if (own && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 $('help').onclick = () => $('d-help').showModal();
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-$('keys').innerHTML = [['矢印', 'マスを移動'], ['A / B', 'a接点 / b接点を置く'], ['W', '横線を置く'], ['O / M / L / T', 'コイル / モーター / ランプ / タイマを置く'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
+$('keys').innerHTML = [['矢印', 'マスを移動'], ['A / B', 'a接点 / b接点を置く'], ['W', '横線を置く'], ['O / M / L / T', 'コイル / モーター / ランプ / タイマを置く'], ['S', '選んだ接点のとなりに、直列で接点を足す'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
 const chartWatch = new ResizeObserver(drawChart); chartWatch.observe($('chart'));
 E.readInputs(P, S, pressed); drawAll();
 }

@@ -79,7 +79,7 @@ label.ck{display:inline-flex;gap:7px;align-items:center;cursor:pointer;color:var
 .grid{border-collapse:collapse;width:100%}.grid th{position:sticky;top:0;background:light-dark(#eef8fd,#142833);text-align:left;padding:5px 12px;border-bottom:2px solid var(--key);white-space:nowrap}
 .grid td{padding:4px 12px;border-bottom:1px solid var(--line)}.grid td.on{color:var(--live);font-weight:700}.grid input[type=text]{width:9em}.grid input[type=number]{width:5.5em}
 #stat{padding:4px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);background:#e8f6fe;min-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
-#ins{border-top:1px solid var(--line)}#ins input[type=number]{width:5.5em}#ins input[type=text]{width:8.5em}
+#edit button{padding-inline:9px}#ins{border-top:1px solid var(--line)}#ins input[type=number]{width:5.5em}#ins input[type=text]{width:8.5em}
 #ins label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
 dialog{border:0;border-radius:16px;padding:22px 24px;width:min(620px,94vw);max-height:88vh;overflow:auto;background:var(--bg);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0b1f2a99}dialog h2{font-size:20px;margin-bottom:10px}dialog p{margin:0 0 12px}
@@ -109,7 +109,7 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 @media(max-height:880px),(max-width:900px){#ed{display:block}#work:not(.editing) #edit,#work:not(.editing) #ins{display:none}}
 @media(max-width:900px){#p-op{grid-template-columns:3fr 2fr}}
 @media(max-height:880px){#out{height:204px}#stat{display:none}#say{padding-block:5px;max-height:84px;line-height:1.5}}
-@media(pointer:coarse) and (min-width:1000px){#edit{padding-inline:8px;gap:4px;flex-wrap:nowrap}#edit>div{gap:4px;flex-wrap:nowrap}#edit button{padding-inline:7px}}
+@media(pointer:coarse) and (min-width:1000px){#edit{padding-inline:6px;gap:3px;flex-wrap:nowrap}#edit>div{gap:3px;flex-wrap:nowrap}#edit button{padding-inline:5px}}
 @media(max-width:760px),(max-height:620px){#say{max-height:none}}
 </style><!--site--></head><body>
 <header>
@@ -125,8 +125,8 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 <div id="say"></div>
 <div class="bar" id="edit"><div>
 <button data-a="no">a接点<kbd>A</kbd></button><button data-a="nc">b接点<kbd>B</kbd></button><button data-a="w">横線<kbd>W</kbd></button><button data-a="coil">コイル<kbd>O</kbd></button><button data-a="motor">モーター<kbd>M</kbd></button><button data-a="lamp">ランプ<kbd>L</kbd></button><button data-a="timer">タイマ<kbd>T</kbd></button>
-<button data-a="or">並列追加<kbd>P</kbd></button><button data-a="v">縦線<kbd>V</kbd></button><button data-a="del">消す<kbd>Del</kbd></button></div>
-<div><button data-a="add">回路追加</button><button data-a="up" aria-label="回路を上へ">回路↑</button><button data-a="down" aria-label="回路を下へ">回路↓</button><button data-a="cut">回路削除</button></div></div>
+<button data-a="ser">直列追加<kbd>S</kbd></button><button data-a="or">並列追加<kbd>P</kbd></button><button data-a="v">縦線<kbd>V</kbd></button><button data-a="del">消す<kbd>Del</kbd></button></div>
+<div><button data-a="add" aria-label="回路を追加" title="回路を追加">回路＋</button><button data-a="up" aria-label="回路を上へ">回路↑</button><button data-a="down" aria-label="回路を下へ">回路↓</button><button data-a="cut" aria-label="回路を消す" title="回路を消す">回路−</button></div></div>
 <div class="bar" id="ins"></div>
 <div id="views">
 <div class="view" id="v-lad"><div class="vh"><h2>ラダー図</h2><small>マスを選んで編集</small></div><div class="pic" id="lad" tabindex="0" role="application" aria-label="ラダー図の編集。矢印キーで移動"></div></div>

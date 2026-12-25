@@ -1,6 +1,6 @@
 // ラダーの計算まわり（画面には触らない）。ブラウザでも Node でも動く。
 (function (g) {
-  const COLS = 6;
+  const COLS = 12; // 1行に置ける接点の数。右の使っていない横線は、画面では省いて見せる
   const LIMIT = { X: 8, Y: 8, M: 16, T: 8, C: 8 };
   const PREFIX = { bs: 'BS', cos: 'COS', ls: 'LS', mc: 'MC', m: 'MTR', sl: 'SL', bz: 'BZ', sv: 'SV', r: 'R', tlr: 'TLR', ct: 'CT' };
   const KINDS = {
@@ -46,6 +46,11 @@
         for (let c = 1; c <= COLS; c++) row.v[c] = w.v && w.v[c] ? 1 : 0;
         const o = w.o;
         if (o && ['out', 'set', 'rst'].includes(o.t) && validDev(o.d) && o.d[0] !== 'X') { row.o = { t: o.t, d: o.d }; dev(p, o.d); }
+        // 接点が6個までだったころのデータは、右へのばす
+        if (w.c && w.c.length === 6) {
+          if (row.c[5]) for (let c = 6; c < COLS; c++) row.c[c] = { t: 'w' };
+          if (row.v[6]) { row.v[6] = 0; row.v[COLS] = 1; }
+        }
         rung.rows.push(row);
       }
       if (rung.rows.length) { rung.rows.at(-1).v.fill(0); p.rungs.push(rung); }
@@ -118,7 +123,7 @@
   // 1回路の電流。接点と線は小さな抵抗、負荷は抵抗1とみなして、節点の電圧を解く
   // 返り値は h=横（右向きが+）、v=縦（下向きが+）、o=負荷
   function currents(rung, f) {
-    const { on, seen } = f, R = rung.rows.length, id = {}, G = [], GW = 100, GV = 1000;
+    const { on, seen } = f, R = rung.rows.length, id = {}, G = [], GW = 1000, GV = 10000;
     const h = rung.rows.map(() => Array(COLS).fill(0)), v = rung.rows.map(() => Array(COLS + 1).fill(0)), o = Array(R).fill(0);
     const loads = rung.rows.map((w, r) => !!(w.o && on[r]?.[COLS]));
     if (!loads.some(Boolean)) return { h, v, o };
@@ -145,6 +150,26 @@
       if (loads[r]) o[r] = volt(r, COLS);
     }
     return { h, v, o };
+  }
+
+  // 画面に出す列の数。右はしの、どの行も同じ（横線だけ・空きだけ）列を省く。6列より減らさない
+  function shown(p) {
+    const same = (a, b) => (!a && !b) || (a?.t === 'w' && b?.t === 'w');
+    let n = COLS;
+    while (n > 6 && p.rungs.every(g => g.rows.every(w => same(w.c[n - 1], w.c[n - 2]) && !w.v[n - 1]))) n--;
+    return n;
+  }
+
+  // 接点 (r, c) のすぐ右に、直列で接点を足す。並列の中なら、その枝の中に入る。入らなければ -1
+  function series(g, r, c, e) {
+    const p = c + 1, w = g.rows[r], free = p < COLS && w.c[p]?.t === 'w' && !w.v[p] && !(r > 0 && g.rows[r - 1].v[p]);
+    if (free) { w.c[p] = e; return p; }
+    if (p >= COLS || g.rows.some(x => x.v[COLS - 1] || x.c[COLS - 1]?.d || !x.c[COLS - 1] !== !x.c[COLS - 2])) return -1;
+    g.rows.forEach((x, k) => {
+      x.c.splice(p, 0, k === r ? e : x.c[c] ? { t: 'w' } : null); x.c.pop();
+      x.v = [...x.v.slice(0, p), 0, ...x.v.slice(p, COLS - 1), x.v[COLS]];
+    });
+    return p;
   }
 
   const drivers = p => {
@@ -206,13 +231,14 @@
   }
 
   // お題の答え合わせ
-  function runTest(p, steps) {
+  function runTest(p, steps, ban) {
     const s = newState(), pressed = {}, res = [];
     scan(p, s, pressed, 50); scan(p, s, pressed, 50);
     for (const st of steps) {
+      let both = false; // 同時に入ってはいけない組が、一瞬でも両方入ったか
       Object.assign(pressed, st.set || {});
-      for (let t = 0; t < (st.wait || 200); t += 50) scan(p, s, pressed, 50);
-      const ok = Object.entries(st.want).every(([d, v]) => !!s.bits[d] === !!v);
+      for (let t = 0; t < (st.wait || 200); t += 50) { scan(p, s, pressed, 50); if (ban && ban.every(d => s.bits[d])) both = true; }
+      const ok = !both && Object.entries(st.want).every(([d, v]) => !!s.bits[d] === !!v);
       res.push({ ok, say: st.say });
     }
     return res;
@@ -239,6 +265,6 @@
     return normalize(p);
   }
 
-  g.Engine = { COLS, LIMIT, KINDS, validDev, newRow, newRung, dev, sym, normalize, newState, conduct, readInputs, scan, currents, dropStale, paths, lint, runTest, build };
+  g.Engine = { COLS, LIMIT, KINDS, validDev, newRow, newRung, dev, sym, normalize, newState, conduct, readInputs, scan, currents, shown, series, dropStale, paths, lint, runTest, build };
   if (typeof module !== 'undefined') module.exports = g.Engine;
 })(typeof window !== 'undefined' ? window : globalThis);
