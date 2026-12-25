@@ -6,7 +6,7 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
   for (const [n, w, h] of [['land', 1080, 740], ['old', 1024, 698], ['port', 820, 1106], ['mini', 744, 1059]]) {
     const g = await mk(w, h);
     A.equal(await g.evaluate(() => document.documentElement.scrollWidth), w);
-    await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
+    A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
     await g.tap('#lad [data-p="1,0,0"]'); A(!(await g.locator('#ins').isVisible())); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
     if (n === 'land') {
       await g.tap('#ed'); await g.waitForTimeout(100); await g.screenshot({ path: '/tmp/landed.png' });
