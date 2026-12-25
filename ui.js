@@ -161,27 +161,27 @@ const joints = (g, r, c) => { const w = g.rows[r]; return !!w.c[c - 1] + !!(c < 
 const hit = (i, r, c, x, y, w, h) => `<rect class="hit" data-p="${i},${r},${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
 function drawLadder() {
-  const n = E.shown(P), cw = 76, ch = 72, x0 = 34, xc = x0 + n * cw, W = xc + 104, D = selDev();
+  const n = E.shown(P), cw = 70, ch = 64, x0 = 28, xc = x0 + n * cw, W = xc + 92, D = selDev();
   let y = 6, o = '';
   P.rungs.forEach((g, i) => {
-    const top = y, I = amps(g, i); let fo = ''; y += 26;
-    o += tx(x0 + 8, top + 18, g.note || `回路${i + 1}`, 'note', 'start') + tx(16, y + 41, i + 1);
+    const top = y, I = amps(g, i); let fo = ''; y += 22;
+    o += tx(x0 + 8, top + 16, g.note || `回路${i + 1}`, 'note', 'start') + tx(13, y + 37, i + 1);
     g.rows.forEach((w, r) => {
-      const Y = y + r * ch + 36;
+      const Y = y + r * ch + 32;
       for (let c = 0; c < n; c++) {
         const x = x0 + c * cw, e = w.c[c], a = live(i, r, c), b = a && closed(i, r, c, e), m = x + cw / 2;
-        if (e?.d && e.d === D) o += `<rect class="same" x="${x + 4}" y="${Y - 33}" width="${cw - 8}" height="66" rx="8"/>`;
+        if (e?.d && e.d === D) o += `<rect class="same" x="${x + 4}" y="${Y - 29}" width="${cw - 8}" height="58"/>`;
         if (!e) o += `<circle class="pt" cx="${m}" cy="${Y}" r="2"/>`;
         else if (e.t === 'w') o += ln(x, Y, x + cw, Y, a);
         else {
           const k = closed(i, r, c, e);
           o += ln(x, Y, m - 8, Y, a) + ln(m + 8, Y, x + cw, Y, b) + ln(m - 8, Y - 12, m - 8, Y + 12, k && running) + ln(m + 8, Y - 12, m + 8, Y + 12, k && running);
           if (e.t === 'nc') o += ln(m - 13, Y + 13, m + 13, Y - 13, k && running);
-          o += tx(m, Y - 18, e.d, 'd') + tx(m, Y + 28, short(E.dev(P, e.d).n));
+          o += tx(m, Y - 16, e.d, 'd') + tx(m, Y + 27, short(E.dev(P, e.d).n, 5));
         }
         fo += fl(x, Y, x + cw, Y, I.h[r]?.[c]);
-        if (isSel(i, r, c)) o += `<rect class="pick1" x="${x + 2}" y="${Y - 34}" width="${cw - 4}" height="68" rx="8"/>`;
-        o += hit(i, r, c, x, Y - 36, cw, ch);
+        if (isSel(i, r, c)) o += `<rect class="pick1" x="${x + 2}" y="${Y - 30}" width="${cw - 4}" height="60"/>`;
+        o += hit(i, r, c, x, Y - 32, cw, ch);
       }
       for (let c = 1; c <= COLS; c++) {
         if (c >= n && c < COLS) continue;
@@ -189,23 +189,23 @@ function drawLadder() {
         if (w.v[c]) { o += ln(x, Y, x, Y + ch, live(i, r, c)); fo += fl(x, Y, x, Y + ch, I.v[r]?.[c]); }
         if (joints(g, r, c) > 2) o += `<circle class="dot ${live(i, r, c) ? 'on' : ''}" cx="${x}" cy="${Y}" r="3.5"/>`;
       }
-      const m = xc + 52;
+      const m = xc + 46;
       if (w.o) {
         const d = w.o.d, on = live(i, r, COLS), hot = !!S.bits[d];
-        if (d === D) o += `<rect class="same" x="${xc + 4}" y="${Y - 33}" width="96" height="66" rx="8"/>`;
+        if (d === D) o += `<rect class="same" x="${xc + 4}" y="${Y - 29}" width="86" height="58"/>`;
         o += ln(xc, Y, m - 20, Y, on) + ln(m + 20, Y, W, Y, on) + `<circle class="w f ${hot && running ? 'on' : ''}" cx="${m}" cy="${Y}" r="15"/>`;
         o += `<rect class="f" x="${m - 8}" y="${Y - 18}" width="16" height="36"/>` + ln(m - 20, Y, m - 15, Y, on) + ln(m + 15, Y, m + 20, Y, on);
         fo += fl(xc, Y, m - 17, Y, I.o[r]) + fl(m + 17, Y, W, Y, I.o[r]);
         const op = w.o.t === 'set' ? 'S' : w.o.t === 'rst' ? 'R' : d[0] === 'T' || d[0] === 'C' ? d[0] : '';
         if (op) o += tx(m, Y + 5, op, 'd');
-        o += tx(m, Y - 21, d, 'd' + (hot && running ? ' on' : '')) + tx(m, Y + 30, (w.o.t === 'out' && amount(d)) || short(E.dev(P, d).n));
+        o += tx(m, Y - 18, d, 'd' + (hot && running ? ' on' : '')) + tx(m, Y + 28, (w.o.t === 'out' && amount(d)) || short(E.dev(P, d).n));
       } else o += `<circle class="pt" cx="${m}" cy="${Y}" r="2"/>`;
-      if (isSel(i, r, COLS)) o += `<rect class="pick1" x="${xc + 2}" y="${Y - 34}" width="100" height="68" rx="8"/>`;
-      o += hit(i, r, COLS, xc, Y - 36, 104, ch);
+      if (isSel(i, r, COLS)) o += `<rect class="pick1" x="${xc + 2}" y="${Y - 30}" width="88" height="60"/>`;
+      o += hit(i, r, COLS, xc, Y - 32, 92, ch);
     });
     o += fo; y += g.rows.length * ch + 6;
   });
-  return `<svg viewBox="0 0 ${W + 6} ${y}" width="${W + 6}" height="${y}" style="max-width:100%;min-width:${Math.round(W * .74)}px;height:auto;${phase()}">${ln(x0, 26, x0, y - 6, running)}${ln(W, 26, W, y - 6)}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W + 6} ${y}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * .74)}px;height:auto;${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
 }
 
 // シーケンス図の記号。流れの向きを +x、縦書きの左側を -y として描き、向きに合わせて回す
@@ -232,7 +232,7 @@ function coilSym(o, k, on, a, half) {
   return s + box;
 }
 function drawSeq() {
-  const V = ori === 'v', step = V ? 82 : 104, pitch = V ? 112 : 104, D = selDev(), half = step / 2, cs = 96, bus = V ? 40 : 44;
+  const V = ori === 'v', step = V ? 72 : 96, pitch = V ? 104 : 96, D = selDev(), half = step / 2, cs = V ? 78 : 90, bus = V ? 34 : 40;
   // どの行でも横線だけの列は、つめて描く
   const show = [];
   for (let c = 0; c < COLS; c++) show[c] = P.rungs.some(g => g.rows.some((w, r) => w.c[c]?.d || (!w.c[c] && c > 0 && (w.c[c - 1] || w.v[c] || g.rows[r - 1]?.v[c]) && ((c < COLS - 1 && w.c[c + 1]) || w.v[c + 1] || g.rows[r - 1]?.v[c + 1]))));
@@ -242,15 +242,15 @@ function drawSeq() {
   const pt = (al, ac) => V ? [ac, al] : [al, ac];
   const seg = (al1, ac1, al2, ac2, on) => ln(...pt(al1, ac1), ...pt(al2, ac2), on);
   const place = (al, ac, s) => { const [x, y] = pt(al, ac); return `<g transform="${V ? `matrix(0 1 1 0 ${x} ${y})` : `matrix(1 0 0 -1 ${x} ${y})`}">${s}</g>`; };
-  const box = (al, ac, len, k) => { const [x, y] = pt(al - len / 2, ac - (V ? 34 : pitch / 2)); const q = 'rx="8"'; return V ? `<rect class="${k}" x="${x}" y="${y}" width="${pitch - 4}" height="${len}" ${q}/>` : `<rect class="${k}" x="${x}" y="${y}" width="${len}" height="${pitch - 4}" ${q}/>`; };
+  const box = (al, ac, len, k) => { const [x, y] = pt(al - len / 2, ac - (V ? 34 : pitch / 2)); const q = ''; return V ? `<rect class="${k}" x="${x}" y="${y}" width="${pitch - 4}" height="${len}" ${q}/>` : `<rect class="${k}" x="${x}" y="${y}" width="${len}" height="${pitch - 4}" ${q}/>`; };
   const hitS = (i, r, c, al, ac, len) => { const [x, y] = pt(al - len / 2, ac - (V ? 34 : pitch / 2)); return V ? hit(i, r, c, x, y, pitch - 4, len) : hit(i, r, c, x, y, len, pitch - 4); };
   const label = (al, ac, a, b, n, on, up = 0) => {
     const [x, y] = pt(al, ac), k = 'd' + (on ? ' on' : '');
-    if (V) return tx(x + 21, y - 8, a, k, 'start') + tx(x + 21, y + 9, b, 's', 'start') + (n ? tx(x + 21, y + 26, short(n, 5), 's', 'start') : '');
+    if (V) return tx(x + 21, y - 9, a, k, 'start') + tx(x + 21, y + 6, b, 's', 'start') + (n ? tx(x + 21, y + 21, short(n, 5), 's', 'start') : '');
     return tx(x, y - 34 - up + (n ? 0 : 12), a + ' ' + b, k) + (n ? tx(x, y - 18 - up, short(n)) : '');
   };
   const flow = (al1, ac1, al2, ac2, i) => fl(...pt(al1, ac1), ...pt(al2, ac2), i);
-  let ac = V ? 64 : 78, o = '', fo = '', farP = 0, farN = 0;
+  let ac = V ? 62 : 72, o = '', fo = '', farP = 0, farN = 0;
   P.rungs.forEach((g, i) => {
     const I = amps(g, i);
     g.rows.forEach((w, r) => {
@@ -288,7 +288,7 @@ function drawSeq() {
   const far = ac - pitch + (V ? 90 : 44), W = V ? far + 14 : end + 34, H = V ? end + 26 : far + 6;
   const [px, py] = pt(bus, 26), [nx, ny] = pt(end, 26);
   const names = V ? tx(12, bus + 5, 'P', 'd') + tx(12, end + 5, 'N', 'd') : tx(bus, 15, 'P', 'd') + tx(end, 15, 'N', 'd');
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;min-width:${Math.round(W * .8)}px;height:auto;${phase()}">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}${farP ? flow(bus, 26, bus, farP, 1) : ''}${farN ? flow(end, farN, end, 26, 1) : ''}${fo}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * .8)}px;height:auto;${phase()}">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}${farP ? flow(bus, 26, bus, farP, 1) : ''}${farN ? flow(end, farN, end, 26, 1) : ''}${fo}</svg>`;
 }
 function drawPics() {
   if (view !== 'seq') $('lad').innerHTML = drawLadder();
@@ -318,7 +318,7 @@ function drawIns() {
     if (coil) o += `<label>命令 <select id="op">${(/[TC]/.test(e.d[0]) ? [['out', 'OUT'], ['rst', 'RST（戻す）']] : [['out', 'OUT（ふつう）'], ['set', 'SET（入れたまま）'], ['rst', 'RST（戻す）']]).map(([k, n]) => `<option value="${k}" ${k === e.t ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
     o += fields(e.d, 'i');
   } else o = `<span>${where}の${sel.c === COLS ? 'コイルの場所' : e ? '横線' : '空きマス'}です。</span>`;
-  o += `<label>回路のメモ <input type="text" id="gn" maxlength="60" value="${esc(g.note)}"></label>`;
+  o += `<label title="回路のメモ">メモ <input type="text" id="gn" maxlength="60" value="${esc(g.note)}"></label>`;
   $('ins').innerHTML = o;
 }
 function setDev(d) { edit(() => { const e = cellAt(sel); E.dev(P, d); e.d = d; if (/[TC]/.test(d[0]) && e.t === 'set') e.t = 'out'; }); }
@@ -385,12 +385,12 @@ function record() {
 }
 function drawChart() {
   const el = $('chart'); if (tab !== 'op' || !el.clientWidth) return;
-  const W = Math.max(260, el.clientWidth - 28), x0 = 92, rh = 28, u = used(), H = u.length * rh + 24, t1 = Math.max(SPAN, S.t), X = t => x0 + (t - t1 + SPAN) / SPAN * (W - x0 - 6);
+  const W = Math.max(260, el.clientWidth - 28), x0 = 92, rh = 24, u = used(), H = u.length * rh + 24, t1 = Math.max(SPAN, S.t), X = t => x0 + (t - t1 + SPAN) / SPAN * (W - x0 - 6);
   let o = '';
   for (let s = Math.ceil((t1 - SPAN) / 2000) * 2000; s <= t1; s += 2000) o += `<line x1="${X(s)}" x2="${X(s)}" y1="0" y2="${H - 20}" stroke="var(--line)"/>` + (X(s) < W - 20 ? tx(X(s), H - 4, s / 1000 + '秒') : '');
   u.forEach((d, i) => {
-    const y = i * rh + 22; let p = '', last = null, x = 0;
-    for (const h of hist) { const v = !!h.b[d]; x = Math.max(x0, X(h.t)); if (last === null) p = `M${x} ${y - (v ? 16 : 0)}`; else if (v !== last) p += `H${x}V${y - (v ? 16 : 0)}`; last = v; }
+    const y = i * rh + 19; let p = '', last = null, x = 0;
+    for (const h of hist) { const v = !!h.b[d]; x = Math.max(x0, X(h.t)); if (last === null) p = `M${x} ${y - (v ? 14 : 0)}`; else if (v !== last) p += `H${x}V${y - (v ? 14 : 0)}`; last = v; }
     if (last !== null) p += `H${X(S.t)}`;
     o += tx(0, y - 2, `${d} ${short(E.dev(P, d).n, 5)}`, 's', 'start') + `<path d="${p}" class="w" style="stroke-width:2.2;stroke:var(--key)"/>`;
   });
@@ -429,9 +429,9 @@ function drawTabs() {
   for (const b of $('ot').children) b.setAttribute('aria-selected', b.dataset.v === tab);
   $('v-lad').hidden = view === 'seq'; $('v-seq').hidden = view === 'lad';
   for (const k of ['op', 'lint', 'dev']) $('p-' + k).hidden = k !== tab;
-  $('ori').textContent = ori === 'v' ? '横書きにする' : '縦書きにする';
+  $('ori').textContent = ori === 'v' ? '横書き' : '縦書き';
   $('run').textContent = running ? '一時停止' : '運転';
-  $('work').classList.toggle('editing', editing); $('views').classList.toggle('stop', !running); $('ed').setAttribute('aria-pressed', editing); $('ed').textContent = editing ? '編集を閉じる' : '編集する';
+  $('work').classList.toggle('editing', editing); $('views').classList.toggle('stop', !running); $('ed').setAttribute('aria-pressed', editing); $('ed').textContent = editing ? '編集を閉じる' : '編集する'; $('ori').hidden = view === 'lad';
   $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
 }
 function drawStat() {

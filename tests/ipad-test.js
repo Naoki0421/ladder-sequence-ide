@@ -6,11 +6,15 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
   for (const [n, w, h] of [['land', 1080, 740], ['old', 1024, 698], ['port', 820, 1106], ['mini', 744, 1059]]) {
     const g = await mk(w, h);
     A.equal(await g.evaluate(() => document.documentElement.scrollWidth), w);
-    A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
-    await g.tap('#lad [data-p="1,0,0"]'); A(!(await g.locator('#ins').isVisible())); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
-    if (n === 'old') { await g.tap('#ed'); A(await g.evaluate(() => document.getElementById('edit').lastElementChild.getBoundingClientRect().right <= innerWidth), 'toolbar 1024'); }
+    A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); // 押すところは、どれも縦44px以上・横36px以上
+    const small = await g.evaluate(() => [...document.querySelectorAll('button,select,label.ck')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.a || e.dataset.v || e.dataset.o || e.textContent, e.offsetWidth, e.offsetHeight]).filter(([, w, h]) => w < 36 || h < 44)); A.deepEqual(small, []);
+    A(await g.evaluate(() => document.getElementById('ins').offsetHeight < 50), n + ' settings one line');
+    A(await g.evaluate(() => { const h = document.querySelector('header'); return h.lastElementChild.getBoundingClientRect().right <= innerWidth + 1 && h.offsetHeight < 50; }), n + ' header');
+    await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
+    await g.tap('#lad [data-p="1,0,0"]'); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
+    if (n === 'old') { A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar 1024'); }
     if (n === 'land') {
-      await g.tap('#ed'); await g.waitForTimeout(100); A(await g.evaluate(() => { const e = document.getElementById('edit'); return e.offsetHeight < 60 && e.lastElementChild.getBoundingClientRect().right <= innerWidth; }), 'toolbar one line'); await g.screenshot({ path: '/tmp/landed.png' });
+      A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar one line'); await g.screenshot({ path: '/tmp/landed.png' });
       await g.fill('#gn', '配るテスト'); await g.locator('#gn').blur(); await g.tap('#file'); await g.waitForTimeout(300); await g.screenshot({ path: '/tmp/give.png' });
       const url = await g.locator('#url').inputValue(); console.log('link length', url.length); A(await g.locator('#qr svg').count());
       const k = await mk(w, h); await k.goto(url); await k.reload(); 
