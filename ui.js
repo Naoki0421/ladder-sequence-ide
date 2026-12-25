@@ -8,16 +8,17 @@ const KEY = 'ladder-ide-1';
 
 let P, lid = 'hold', sel = { i: 0, r: 0, c: 0 }, S = E.newState(), pressed = {}, running = true;
 let view = 'both', ori = 'v', tab = 'op', undo = [], redo = [], hist = [], results = null, hint = false, sig = '', editing = false;
+const zoom = { lad: 1, seq: 1 }, ZMIN = .2, ZMAX = 3;
 const lesson = () => L.examples.concat(L.tasks).find(x => x.id === lid);
 const isTask = () => L.tasks.some(x => x.id === lid);
 
 try {
   const j = JSON.parse(localStorage.getItem(KEY));
-  if (j) { P = E.normalize(j.p); lid = j.lid; if (j.ori === 'h') ori = 'h'; if (['both', 'lad', 'seq'].includes(j.view)) view = j.view; }
+  if (j) { P = E.normalize(j.p); lid = j.lid; if (j.ori === 'h') ori = 'h'; if (['both', 'lad', 'seq'].includes(j.view)) view = j.view; for (const k in zoom) if (j.zoom?.[k] >= ZMIN && j.zoom[k] <= ZMAX) zoom[k] = j.zoom[k]; }
 } catch { /* 保存が読めないときは例題から */ }
 P = P || clone(lesson().p);
 editing = isTask() || !lesson();
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ p: P, lid, ori, view })); } catch { /* 保存できない環境 */ } };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ p: P, lid, ori, view, zoom })); } catch { /* 保存できない環境 */ } };
 
 /* ---------- 編集 ---------- */
 const lastCol = () => E.shown(P) - 1;
@@ -160,6 +161,8 @@ const closed = (i, r, c, e) => S.flow?.[i]?.seen[r] ? S.flow[i].seen[r][c] : E.c
 const joints = (g, r, c) => { const w = g.rows[r]; return !!w.c[c - 1] + !!(c < COLS ? w.c[c] : w.o) + !!w.v[c] + !!(r > 0 && g.rows[r - 1].v[c]); };
 const hit = (i, r, c, x, y, w, h) => `<rect class="hit" data-p="${i},${r},${c}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 
+// 100% は、図の場所の幅に合わせた大きさ。--z はその何倍かで、CSSの変数なので描き直しても変わらない
+const wide = (W, min) => `width:calc(clamp(${Math.round(W * min)}px,100%,${Math.round(W * 1.25)}px)*var(--z));height:auto;`;
 function drawLadder() {
   const n = E.shown(P), cw = 74, ch = 74, x0 = 30, xc = x0 + n * cw, W = xc + 92, D = selDev();
   let y = 6, o = '';
@@ -205,7 +208,7 @@ function drawLadder() {
     });
     o += fo; y += g.rows.length * ch + 12;
   });
-  return `<svg viewBox="0 0 ${W + 6} ${y}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * (n > 6 ? .74 : .66))}px;height:auto;${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W + 6} ${y}" style="${wide(W, n > 6 ? .74 : .66)}${phase()}">${ln(x0, 22, x0, y - 6, running)}${ln(W, 22, W, y - 6)}${o}</svg>`;
 }
 
 // シーケンス図の記号。流れの向きを +x、縦書きの左側を -y として描き、向きに合わせて回す
@@ -288,7 +291,7 @@ function drawSeq() {
   const far = ac - pitch + (V ? 90 : 44), W = V ? far + 14 : end + 34, H = V ? end + 26 : far + 6;
   const [px, py] = pt(bus, 26), [nx, ny] = pt(end, 26);
   const names = V ? tx(12, bus + 5, 'P', 'd') + tx(12, end + 5, 'N', 'd') : tx(bus, 15, 'P', 'd') + tx(end, 15, 'N', 'd');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${Math.round(W * 1.25)}px;min-width:${Math.round(W * .8)}px;height:auto;${phase()}">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}${farP ? flow(bus, 26, bus, farP, 1) : ''}${farN ? flow(end, farN, end, 26, 1) : ''}${fo}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="${wide(W, .8)}${phase()}">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}${farP ? flow(bus, 26, bus, farP, 1) : ''}${farN ? flow(end, farN, end, 26, 1) : ''}${fo}</svg>`;
 }
 function drawPics() {
   if (view !== 'seq') $('lad').innerHTML = drawLadder();
@@ -482,6 +485,45 @@ for (const id of ['lad', 'seq']) {
     const [i, r, c] = h.dataset.p.split(',').map(Number); sel = { i, r, c }; drawIns(); drawPics(); drawLint();
   });
 }
+// 図の拡大・縮小。(x, y) は画面上の位置で、そこにある部品が動かないようにする
+const showZoom = k => { $(k).style.setProperty('--z', zoom[k]); document.querySelector(`[data-z=${k}] .pc`).textContent = Math.round(zoom[k] * 100) + '%'; };
+function setZoom(k, z, x, y) {
+  const el = $(k), s = () => el.querySelector('svg').getBoundingClientRect(), b = el.getBoundingClientRect(), a = s();
+  x ??= b.left + el.clientWidth / 2; y ??= b.top + el.clientHeight / 2;
+  const fx = (x - a.left) / a.width, fy = (y - a.top) / a.height;
+  zoom[k] = Math.min(ZMAX, Math.max(ZMIN, z)); showZoom(k);
+  const n = s(); el.scrollLeft += n.left + fx * n.width - x; el.scrollTop += n.top + fy * n.height - y;
+}
+function fitZoom(k) {
+  const el = $(k), a = el.querySelector('svg').getBoundingClientRect(), c = getComputedStyle(el), px = p => parseFloat(c[p]);
+  const w = el.offsetWidth - px('paddingLeft') - px('paddingRight'), h = el.offsetHeight - px('paddingTop') - px('paddingBottom');
+  setZoom(k, Math.min(1, Math.floor(Math.min(w / a.width, h / a.height) * zoom[k] * 100) / 100)); el.scrollTo(0, 0);
+}
+for (const k of ['lad', 'seq']) {
+  const el = $(k); let pinch = null; showZoom(k);
+  document.querySelector(`[data-z=${k}]`).onclick = e => {
+    const s = e.target.closest('button')?.dataset.s, z = zoom[k]; if (!s) return;
+    if (s === 'fit') fitZoom(k); else { const n = s === 'one' ? 1 : s === 'in' ? z * 1.25 : z / 1.25; setZoom(k, (z - 1) * (n - 1) < -1e-6 || Math.abs(n - 1) < .02 ? 1 : n); }
+    keep();
+  };
+  el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(k, zoom[k] * Math.exp(-Math.max(-25, Math.min(25, e.deltaY)) * .01), e.clientX, e.clientY); keep(); }, { passive: false });
+  // 運転中は図が描き直されて、触った部品が画面から消えることがある。そのため、動きは触った部品そのものから受けとる
+  const ids = new Set();
+  const two = e => { const [p, q] = [...e.touches].filter(t => ids.has(t.identifier)); return q && { d: Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) || 1, x: (p.clientX + q.clientX) / 2, y: (p.clientY + q.clientY) / 2 }; };
+  const move = e => {
+    const t = pinch && two(e); if (!t) return;
+    if (e.cancelable) e.preventDefault();
+    setZoom(k, pinch.z * t.d / pinch.d, pinch.x, pinch.y); el.scrollLeft += pinch.x - t.x; el.scrollTop += pinch.y - t.y; pinch.x = t.x; pinch.y = t.y;
+  };
+  const done = e => { for (const t of e.changedTouches) ids.delete(t.identifier); if (pinch && !two(e)) { pinch = null; keep(); } };
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) ids.clear();
+    for (const t of e.changedTouches) { ids.add(t.identifier); t.target.addEventListener('touchmove', move, { passive: false }); t.target.addEventListener('touchend', done); t.target.addEventListener('touchcancel', done); }
+    const t = two(e); if (!t) return;
+    down = null; pinch = { z: zoom[k], ...t }; if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  el.addEventListener('gesturestart', e => e.preventDefault());
+}
 const KEYS = { a: 'no', b: 'nc', w: 'w', o: 'coil', m: 'motor', l: 'lamp', t: 'timer', s: 'ser', p: 'or', v: 'v', Delete: 'del', Backspace: 'del' };
 const typing = t => t.matches?.('input:not([type=checkbox]),select,textarea') || t.closest?.('dialog');
 const digits = {};
@@ -554,7 +596,7 @@ $('load').onclick = () => loadText($('txt').value);
 if (own && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 $('help').onclick = () => $('d-help').showModal();
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-$('keys').innerHTML = [['矢印', 'マスを移動'], ['A / B', 'a接点 / b接点を置く'], ['W', '横線を置く'], ['O / M / L / T', 'コイル / モーター / ランプ / タイマを置く'], ['S', '選んだ接点のとなりに、直列で接点を足す'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
+$('keys').innerHTML = [['矢印', 'マスを移動'], ['2本指 / Ctrl＋ホイール', '図を拡大・縮小'], ['A / B', 'a接点 / b接点を置く'], ['W', '横線を置く'], ['O / M / L / T', 'コイル / モーター / ランプ / タイマを置く'], ['S', '選んだ接点のとなりに、直列で接点を足す'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
 const chartWatch = new ResizeObserver(drawChart); chartWatch.observe($('chart'));
 E.readInputs(P, S, pressed); drawAll();
 }

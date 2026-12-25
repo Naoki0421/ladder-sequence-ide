@@ -15,6 +15,22 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
     A(await g.evaluate(() => { const h = document.querySelector('header'); return h.lastElementChild.getBoundingClientRect().right <= innerWidth + 1 && h.offsetHeight < 50; }), n + ' header');
     await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
     await g.tap('#lad [data-p="1,0,0"]'); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
+    // 拡大・縮小。ボタン、全体表示、2本指
+    A(await g.evaluate(() => [...document.querySelectorAll('.vh')].every(v => v.scrollWidth <= v.clientWidth && v.offsetHeight < 50)), n + ' zoom buttons fit');
+    const svgW = k => g.evaluate(k => document.querySelector(`#${k} svg`).getBoundingClientRect().width, k), pc = k => g.locator(`[data-z=${k}] .pc`).textContent();
+    for (const k of ['lad', 'seq']) {
+      const w0 = await svgW(k); await g.tap(`[data-z=${k}] [data-s=in]`); A.equal(await pc(k), '125%'); A(Math.abs(await svgW(k) / w0 - 1.25) < .02);
+      await g.tap(`[data-z=${k}] [data-s=fit]`); A(await g.evaluate(k => { const e = document.getElementById(k); return e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1; }, k), n + ' fit ' + k + ' ' + await pc(k));
+      if (n === 'port') await g.screenshot({ path: `/tmp/fit-${k}.png` });
+      await g.tap(`[data-z=${k}] [data-s=one]`); A.equal(await pc(k), '100%');
+      const c = await g.context().newCDPSession(g), r = await g.locator('#' + k).boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, was = await g.locator('#ins').textContent();
+      const T = (type, d) => c.send('Input.dispatchTouchEvent', { type, touchPoints: d ? [{ x: cx - d, y: cy, id: 0 }, { x: cx + d, y: cy, id: 1 }] : [] });
+      await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx - 40, y: cy, id: 0 }] }); await g.evaluate(() => document.getElementById('ori').click()); await g.evaluate(() => document.getElementById('ori').click()); // 触っている間に描き直す
+      await T('touchStart', 40); for (const d of [50, 60, 70, 80]) { await T('touchMove', d); await g.waitForTimeout(20); }
+      await T('touchEnd'); A(Math.abs(parseInt(await pc(k)) - 200) <= 6, n + ' pinch ' + k + ' ' + await pc(k)); A.equal(await g.locator('#ins').textContent(), was); A.equal(await g.evaluate(() => visualViewport.scale), 1);
+      if (n === 'port') await g.screenshot({ path: `/tmp/big-${k}.png` });
+      await g.tap(`[data-z=${k}] [data-s=one]`);
+    }
     if (n === 'old') { A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar 1024'); }
     if (n === 'land') {
       A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar one line'); await g.screenshot({ path: '/tmp/landed.png' });

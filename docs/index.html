@@ -53,9 +53,10 @@ aside [aria-current=true],aside [aria-current=true]:hover{background:var(--key);
 #ins select,#ins input{border-width:0 1px;border-radius:0}#ins>select{margin-left:-1px}#ins input[type=number]{width:5em}#ins input[type=text]{width:8em}
 #views{flex:1;display:flex;min-height:0}
 .view{flex:1;display:flex;flex-direction:column;overflow:hidden}.view+.view{border-left:1px solid var(--line)}
-.vh{display:flex;align-items:center;gap:10px;padding:0 16px;height:32px;flex:none;border-bottom:1px solid var(--line);background:var(--soft)}
+.vh{display:flex;align-items:center;gap:10px;padding:0 0 0 16px;height:calc(var(--h) + 1px);flex:none;border-bottom:1px solid var(--line);background:var(--soft)}.vh h2{white-space:nowrap;flex:none}
+.zm{display:flex;margin-left:auto;flex:none;align-self:stretch}.zm button{border:0;border-left:1px solid var(--line);border-radius:0;background:transparent;padding:0 10px;min-width:42px}.zm .pc{min-width:58px;padding:0 4px;font-variant-numeric:tabular-nums}
 .vh h2{font-size:13px}.vh small{color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pic{flex:1;overflow:auto;padding:8px 14px 16px}
+.pic{flex:1;overflow:auto;touch-action:pan-x pan-y;--z:1;padding:8px 14px 16px}
 .pic svg{display:block}
 svg text{font-family:var(--ui);fill:var(--ink);user-select:none;-webkit-user-select:none}
 .w{stroke:var(--ink);stroke-width:1.5;fill:none}.w.on{stroke:var(--live);stroke-width:3}
@@ -108,7 +109,7 @@ aside.folded{display:none}#ed{display:none}
 @container work (max-width:1100px){#edit button{padding-inline:5px}#edit .n{min-width:36px}#ctl button{padding-inline:8px}.bar .go{min-width:72px}}
 /* 幅がせまいとき（iPadの縦など）は、1段めを部品、2段めを回路と運転にして、段いっぱいに並べる。線はボタンごとに引くので、何段に折れても抜けない */
 @container work (max-width:1000px){#edit,#ctl{display:contents}#tools::before{content:"";order:1;flex:0 0 100%}
-#tools button{flex:1 1 auto;border:0;box-shadow:0 1px var(--line),1px 0 var(--line)}#edit [data-a=add],#edit .n,#ctl button{order:2}#tools #ed{order:0}#tools .go{flex-grow:2}
+#tools button{flex:1 1 auto;border:0;box-shadow:0 1px var(--line),1px 0 var(--line)}#edit [data-a=add],#edit .n,#ctl button{order:2}#tools #ed{order:0}#work:not(.editing) #tools #ed{order:2}#tools .go{flex-grow:2}
 #ins>*{box-shadow:0 1px var(--line)}#ins label:has(input[type=text]){flex:1 1 auto}#ins input[type=text]{flex:1 1 6.5em}}
 @media(hover:none){button:hover{background:var(--bg)}header button:hover,.bar button:hover,aside button:hover,button.dv:hover,.lints button:hover{background:transparent}.go:hover,.bar .go:hover{background:var(--go)}button:not(:disabled):active,.bar button:not(:disabled):active,header button:active{background:var(--sel)}.go:not(:disabled):active,.bar .go:active{background:#b5341d}.hit:hover{fill:transparent}}
 @media(max-width:900px){#now{display:none}#ins input[type=text]{width:6.5em}#ins>b{display:none}#ins select{max-width:7.6em}#ins label{padding-left:7px;gap:4px}.dv{width:72px}.grp{padding:0 5px}header .tabs{margin-left:8px}header button,header .tabs button{padding-inline:8px}header h1{padding-left:8px;font-size:15px}}
@@ -135,8 +136,8 @@ aside{position:fixed;inset:0 auto 0 0;width:min(280px,84vw);z-index:20;box-shado
 <div class="bar" id="ins"></div>
 <div id="say"></div>
 <div id="views">
-<div class="view" id="v-lad"><div class="vh"><h2>ラダー図</h2><small>マスを選んで編集</small></div><div class="pic" id="lad" tabindex="0" role="application" aria-label="ラダー図の編集。矢印キーで移動"></div></div>
-<div class="view" id="v-seq"><div class="vh"><h2>シーケンス図</h2><small>赤は電圧あり、黄色の粒は電流</small></div><div class="pic" id="seq" tabindex="0" role="group" aria-label="シーケンス図"></div></div>
+<div class="view" id="v-lad"><div class="vh"><h2>ラダー図</h2><small>マスを選んで編集</small><div class="zm" data-z="lad" role="group" aria-label="ラダー図の大きさ"><button data-s="out" title="小さくする" aria-label="ラダー図を小さくする">−</button><button data-s="one" class="pc" title="もとの大きさにもどす">100%</button><button data-s="in" title="大きくする" aria-label="ラダー図を大きくする">＋</button><button data-s="fit" title="図の全体が入る大きさにする">全体</button></div></div><div class="pic" id="lad" tabindex="0" role="application" aria-label="ラダー図の編集。矢印キーで移動"></div></div>
+<div class="view" id="v-seq"><div class="vh"><h2>シーケンス図</h2><small>赤は電圧あり、黄色の粒は電流</small><div class="zm" data-z="seq" role="group" aria-label="シーケンス図の大きさ"><button data-s="out" title="小さくする" aria-label="シーケンス図を小さくする">−</button><button data-s="one" class="pc" title="もとの大きさにもどす">100%</button><button data-s="in" title="大きくする" aria-label="シーケンス図を大きくする">＋</button><button data-s="fit" title="図の全体が入る大きさにする">全体</button></div></div><div class="pic" id="seq" tabindex="0" role="group" aria-label="シーケンス図"></div></div>
 </div>
 <div class="split h" id="sp"></div>
 <div id="out"><div class="bar"><div class="tabs" role="tablist" id="ot"><button role="tab" data-v="op">操作盤</button><button role="tab" data-v="lint">気づき</button><button role="tab" data-v="dev">デバイス</button></div><span class="sp"></span><label class="ck"><input type="checkbox" id="flow" checked>電流の流れ</label><label class="ck"><input type="checkbox" id="latch">押したままにする</label><label class="ck"><input type="checkbox" id="slow">ゆっくり</label><button id="step">1スキャン</button></div>
@@ -152,5 +153,5 @@ aside{position:fixed;inset:0 auto 0 0;width:min(280px,84vw);z-index:20;box-shado
 <dl class="keys" id="keys"></dl><p style="margin-top:12px">デバイスは、X＝入力、Y＝出力、M＝補助リレー、T＝タイマ、C＝カウンタです。書き方はメーカーを決めず、共通するところだけにしています。</p>
 <p>シーケンス図の負荷は、コイル（四角）、モーター（Mの丸）、ランプ（×の丸）、タイマ（×の箱がついた四角）に分かれています。モーターとランプは接点を持っていません。ラダー図では、PLCの決まりどおり、どの負荷も同じ丸かっこで書きます。</p>
 <p>シーケンス図は、同じ動きをリレーで組んだときの図です。ラダーはPLCと同じように上から順に計算しているので、本物のリレー回路とは一瞬の動きがちがうことがあります。図記号はJIS C 0617の形をもとに簡略化しています。</p><div class="acts"><button data-close>閉じる</button></div></dialog>
-<script src="qrcode.js?v=2289827528"></script><script src="engine.js?v=2289827528"></script><script src="lessons.js?v=2289827528"></script><script src="ui.js?v=2289827528"></script>
+<script src="qrcode.js?v=3520611619"></script><script src="engine.js?v=3520611619"></script><script src="lessons.js?v=3520611619"></script><script src="ui.js?v=3520611619"></script>
 </body></html>
