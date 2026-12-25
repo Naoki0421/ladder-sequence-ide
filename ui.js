@@ -467,6 +467,10 @@ $('new').onclick = () => { open({ name: '', devs: {}, rungs: [E.newRung()] }, ''
 $('vt').onclick = e => { if (e.target.dataset.v) { view = e.target.dataset.v; keep(); drawTabs(); drawPics(); } };
 $('ot').onclick = e => { if (e.target.dataset.v) { tab = e.target.dataset.v; drawTabs(); drawLint(); drawChart(); } };
 $('ed').onclick = () => { editing = !editing; drawTabs(); };
+// ボタンには、押したあとの色の名前を出す
+const drawTheme = () => { const d = document.documentElement.dataset.theme === 'dark', n = d ? 'ホワイト' : 'ダーク'; $('theme').querySelector('span').textContent = n; $('theme').title = n + 'モードにする'; $('theme').setAttribute('aria-label', n + 'モードにする'); };
+$('theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+addEventListener('theme', drawTheme); drawTheme();
 $('ori').onclick = () => { ori = ori === 'v' ? 'h' : 'v'; keep(); drawTabs(); drawPics(); };
 $('edit').onclick = e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); };
 $('say').onclick = e => {

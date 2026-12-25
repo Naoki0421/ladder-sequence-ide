@@ -31,6 +31,10 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
       if (n === 'port') await g.screenshot({ path: `/tmp/big-${k}.png` });
       await g.tap(`[data-z=${k}] [data-s=one]`);
     }
+    // 色の切りかえ。読み込み直しても残る
+    const bgs = () => g.evaluate(() => ['body', 'header', '#tools', '#say', '#stat'].map(q => getComputedStyle(document.querySelector(q)).backgroundColor.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) / 3));
+    A((await bgs()).every(v => v > 150)); await g.tap('#theme'); A((await bgs()).every(v => v < 90), n + ' dark ' + await bgs()); await g.reload({ waitUntil: 'domcontentloaded' }); await g.waitForTimeout(200); A((await bgs()).every(v => v < 90));
+    await g.screenshot({ path: `/tmp/${n}-dark.png` }); A.match(await g.getAttribute('#theme', 'aria-label'), /ホワイト/); await g.tap('#theme'); A((await bgs()).every(v => v > 150));
     if (n === 'old') { A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar 1024'); }
     if (n === 'land') {
       A(await g.evaluate(() => document.getElementById('tools').offsetHeight < 50), 'toolbar one line'); await g.screenshot({ path: '/tmp/landed.png' });
