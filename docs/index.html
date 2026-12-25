@@ -30,6 +30,7 @@ header h1,#now{align-self:center;padding-left:12px}#now{font-size:13px;overflow:
 header button,.bar button{border:0;border-radius:0;background:transparent;flex:none}
 header button:hover,.bar button:hover{background:#ffffffa0}
 .bar .go,.bar .go:hover{background:var(--go);min-width:84px}.bar .go:hover{background:#b5341d}
+.bar button:disabled{opacity:1;color:#14303f73}
 #menu{border-right:1px solid #7fb9d8}
 .bar{display:flex;align-items:stretch;background:#e8f6fe;border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
 .bar>div{display:flex}
@@ -103,7 +104,12 @@ aside.folded{display:none}#ed{display:none}
 /* 指で使う画面（iPad）。段の高さを44pxにして、見た目は詰めたまま押しやすくする */
 @media(pointer:coarse){:root{--h:44px}.kb{display:none}h1{font-size:16px}header button{padding-inline:10px}#edit button{padding-inline:8px}#edit .n{min-width:40px}
 .split.h{height:12px;background:linear-gradient(var(--line) 0 0) center/100% 3px no-repeat}aside button{min-height:44px}.dv{width:80px;min-height:98px}.dv svg{width:50px;height:50px}input[type=checkbox]{width:20px;height:20px}#out{height:226px}#stat{display:none}}
-@media(pointer:coarse) and (max-width:1070px){#edit button{padding-inline:5px}#edit .n{min-width:36px}#ctl button{padding-inline:8px}.bar .go{min-width:72px}}
+@container work (max-width:1200px){#edit button{padding-inline:7px}}
+@container work (max-width:1100px){#edit button{padding-inline:5px}#edit .n{min-width:36px}#ctl button{padding-inline:8px}.bar .go{min-width:72px}}
+/* 幅がせまいとき（iPadの縦など）は、1段めを部品、2段めを回路と運転にして、段いっぱいに並べる。線はボタンごとに引くので、何段に折れても抜けない */
+@container work (max-width:1000px){#edit,#ctl{display:contents}#tools::before{content:"";order:1;flex:0 0 100%}
+#tools button{flex:1 1 auto;border:0;box-shadow:0 1px var(--line),1px 0 var(--line)}#edit [data-a=add],#edit .n,#ctl button{order:2}#tools #ed{order:0}#tools .go{flex-grow:2}
+#ins>*{box-shadow:0 1px var(--line)}#ins label:has(input[type=text]){flex:1 1 auto}#ins input[type=text]{flex:1 1 6.5em}}
 @media(hover:none){button:hover{background:var(--bg)}header button:hover,.bar button:hover,aside button:hover,button.dv:hover,.lints button:hover{background:transparent}.go:hover,.bar .go:hover{background:var(--go)}button:not(:disabled):active,.bar button:not(:disabled):active,header button:active{background:var(--sel)}.go:not(:disabled):active,.bar .go:active{background:#b5341d}.hit:hover{fill:transparent}}
 @media(max-width:900px){#now{display:none}#ins input[type=text]{width:6.5em}#ins>b{display:none}#ins select{max-width:7.6em}#ins label{padding-left:7px;gap:4px}.dv{width:72px}.grp{padding:0 5px}header .tabs{margin-left:8px}header button,header .tabs button{padding-inline:8px}header h1{padding-left:8px;font-size:15px}}
 @media(min-width:701px) and (max-width:900px){#p-op{grid-template-columns:3fr 2fr}}

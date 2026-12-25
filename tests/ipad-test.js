@@ -2,12 +2,14 @@
 const { chromium } = require('playwright'), A = require('assert'), U = process.argv[2];
 (async () => {
   const b = await chromium.launch(), err = [];
-  const mk = async (w, h) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const g = await c.newPage(); g.on('pageerror', e => err.push(e.message)); await g.goto(U, { waitUntil: 'domcontentloaded' }); await g.waitForTimeout(400); return g; };
-  for (const [n, w, h] of [['land', 1080, 740], ['old', 1024, 698], ['port', 820, 1106], ['mini', 744, 1059]]) {
-    const g = await mk(w, h);
+  const mk = async (w, h, wide) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }); const g = await c.newPage(); g.on('pageerror', e => err.push(e.message)); await g.goto(U, { waitUntil: 'domcontentloaded' }); if (wide) await g.addStyleTag({ content: ':root{--ui:IPAGothic,sans-serif!important}' }); await g.waitForTimeout(400); return g; };
+  for (const [n, w, h] of [['land', 1080, 740], ['old', 1024, 698], ['port', 820, 1106], ['mini', 744, 1059], ['land-w', 1080, 740], ['old-w', 1024, 698], ['port-w', 820, 1106], ['mini-w', 744, 1059]]) { // -w は、iPadの文字のように全角がそろう幅広の書体
+    const g = await mk(w, h, n.endsWith('-w'));
     A.equal(await g.evaluate(() => document.documentElement.scrollWidth), w);
     A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); // 押すところは、どれも縦44px以上・横36px以上
     const small = await g.evaluate(() => [...document.querySelectorAll('button,select,label.ck')].filter(e => e.offsetParent).map(e => [e.id || e.dataset.a || e.dataset.v || e.dataset.o || e.textContent, e.offsetWidth, e.offsetHeight]).filter(([, w, h]) => w < 36 || h < 44)); A.deepEqual(small, []);
+    const rows = await g.evaluate(() => { const m = {}; for (const e of document.querySelectorAll('#tools button')) if (e.offsetParent) { const r = e.getBoundingClientRect(); (m[Math.round(r.top)] ||= []).push(r); } return Object.values(m).map(a => [Math.min(...a.map(r => r.left)), Math.max(...a.map(r => r.right))]); });
+    A.equal(rows.length, w > 1000 ? 1 : 2, n + ' toolbar rows'); A(rows.every(([a, b]) => a < 1 && b > w - 1 && b < w + 1), n + ' toolbar filled ' + rows);
     A(await g.evaluate(() => document.getElementById('ins').offsetHeight < 50), n + ' settings one line');
     A(await g.evaluate(() => { const b = document.getElementById('board').getBoundingClientRect(); return [...document.querySelectorAll('#board .dv')].every(x => x.getBoundingClientRect().bottom <= Math.min(b.bottom, innerHeight) + 1 && x.getBoundingClientRect().top < b.top + 60); }), n + ' panel one row');
     A(await g.evaluate(() => { const h = document.querySelector('header'); return h.lastElementChild.getBoundingClientRect().right <= innerWidth + 1 && h.offsetHeight < 50; }), n + ' header');
