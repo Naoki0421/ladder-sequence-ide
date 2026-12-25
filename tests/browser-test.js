@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');const A=require('assert');
+(async()=>{const b=await chromium.launch();const g=await b.newPage({viewport:{width:1440,height:900}});const err=[];g.on('pageerror',e=>err.push(e.message));g.on('console',m=>m.type()=='error'&&!/net::|ERR_/.test(m.text())&&err.push(m.text()));
+const u='file://'+require('path').join(__dirname,'../index.html')+'';await g.goto(u,{waitUntil:'domcontentloaded'});await g.waitForTimeout(500);
+await g.keyboard.down('1');await g.waitForTimeout(200);await g.keyboard.up('1');await g.waitForTimeout(700);
+A(await g.locator('[data-o=Y0].on').count());await g.screenshot({path:'/tmp/a.png'});
+await g.click('[data-id=star]');await g.click('#ori');const bx=await g.locator('[data-o=X0]').boundingBox();await g.mouse.move(bx.x+40,bx.y+20);await g.mouse.down();await g.waitForTimeout(200);await g.mouse.up();await g.waitForTimeout(4600);A(await g.locator('[data-o=Y2].on').count());await g.screenshot({path:'/tmp/b.png'});
+// build self-hold by keyboard
+await g.click('[data-id=q-hold]');await g.click('#lad [data-p="0,0,0"]');await g.keyboard.press('a');await g.keyboard.press('ArrowRight');await g.keyboard.press('b');await g.selectOption('#dn','1');await g.click('#lad [data-p="0,0,0"]');await g.keyboard.press('p');await g.selectOption('#dl','Y');await g.click('#judge');
+console.log(await g.locator('#res').innerText());A(!(await g.locator('#res .ng').count()));await g.screenshot({path:'/tmp/c.png'});
+// delete branch, undo
+await g.locator('#lad [data-p="0,1,0"]').click();await g.keyboard.press('Delete');A.equal(await g.locator('#lad [data-p="0,1,0"]').count(),0);await g.keyboard.press('Control+z');A.equal(await g.locator('#lad [data-p="0,1,0"]').count(),1);
+await g.reload();await g.waitForTimeout(300);A.equal(await g.locator('#lad [data-p="0,1,0"]').count(),1);
+await g.click('#ot [data-v=lint]');await g.click('#lad [data-p="0,0,6"]');console.log(await g.locator('#p-lint').innerText());
+await g.click('#ot [data-v=dev]');await g.click('#ot [data-v=op]');await g.click('#new');
+await g.click('#file');await g.click('#d-file summary');await g.fill('#txt','xx');await g.click('#load');console.log(await g.locator('#msg').innerText());await g.keyboard.press('Escape');
+await g.click('[data-id=hold]');
+await g.setViewportSize({width:720,height:900});await g.emulateMedia({colorScheme:'dark'});await g.reload();await g.waitForTimeout(300);await g.click('#ori');await g.screenshot({path:'/tmp/d.png'});
+await g.keyboard.down('1');await g.waitForTimeout(200);await g.keyboard.up('1');await g.waitForTimeout(200);await g.screenshot({path:'/tmp/d.png'});await g.setViewportSize({width:390,height:844});await g.reload();await g.waitForTimeout(300);await g.screenshot({path:'/tmp/e.png',fullPage:true});console.log('w',await g.evaluate(()=>document.documentElement.scrollWidth));
+await g.setViewportSize({width:1440,height:900});await g.emulateMedia({colorScheme:'light'});await g.reload();await g.click('#side [data-id=andor]');await g.check('#latch');await g.click('[data-o=X0]');await g.click('[data-o=X1]');await g.waitForTimeout(150);A(await g.locator('[data-o=Y0].on').count());await g.uncheck('#latch');await g.waitForTimeout(150);A(!(await g.locator('[data-o=Y1].on').count()));for(const id of ['ab','inter','delay','flick','count','q-and','q-inter','q-off']){await g.click('[data-id='+id+']');if(id[0]=='q'){await g.click('#ans');await g.click('#judge');A(!(await g.locator('#res .ng').count()))}}await g.screenshot({path:'/tmp/f.png'});
+console.log('ERR',err);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
