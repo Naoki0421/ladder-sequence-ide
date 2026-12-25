@@ -65,7 +65,7 @@ function tidy(g) {
 const actions = {
   no: g => put(g, 'no'), nc: g => put(g, 'nc'),
   w(g, w) { if (sel.c === COLS) return false; w.c[sel.c] = { t: 'w' }; if (sel.c < COLS) sel.c++; },
-  coil(g, w) { sel.c = COLS; if (!w.o) { const d = freeY(); E.dev(P, d); w.o = { t: 'out', d }; } for (let c = COLS - 1; c >= 0 && !w.c[c] && !(g.rows[sel.r].v[c + 1] || g.rows[sel.r - 1]?.v[c + 1]); c--) w.c[c] = { t: 'w' }; },
+  coil: (g, w) => load(g, w, 'mc'), motor: (g, w) => load(g, w, 'm'), lamp: (g, w) => load(g, w, 'sl'),
   or(g) {
     if (sel.c === COLS) return say('並列にしたい接点を選んでから押してください');
     if (g.rows.length >= 8) return say('1つの回路は8行までです');
@@ -88,6 +88,16 @@ const actions = {
   cut() { P.rungs.splice(sel.i, 1); if (!P.rungs.length) P.rungs.push(E.newRung()); sel.r = 0; },
   up() { move(-1); }, down() { move(1); }
 };
+// 負荷を置く。もう出力（Y）があるときは、種類だけを変える
+function load(g, w, k) {
+  sel.c = COLS;
+  if (w.o?.d[0] === 'Y') E.dev(P, w.o.d).k = k;
+  else if (!w.o || k !== 'mc') {
+    const d = freeY(); if (!used().includes(d)) delete P.devs[d];
+    E.dev(P, d).k = k; w.o = { t: 'out', d };
+  }
+  for (let c = COLS - 1; c >= 0 && !w.c[c] && !(g.rows[sel.r].v[c + 1] || g.rows[sel.r - 1]?.v[c + 1]); c--) w.c[c] = { t: 'w' };
+}
 function put(g, t) {
   const w = g.rows[sel.r];
   if (sel.c === COLS) return say('右はしはコイルの場所です。接点は、左のマスに置いてください');
@@ -108,6 +118,22 @@ function arrow(k) {
 
 /* ---------- 図を描く ---------- */
 const ln = (x1, y1, x2, y2, on, k = '') => `<line class="w ${on ? 'on' : ''} ${k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+// 電流の粒。座標にそろえて並べ、線のつなぎ目でも流れが途切れないようにする。i の符号が向き
+const fl = (x1, y1, x2, y2, i) => {
+  if (!i || !showFlow) return '';
+  if (i < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];
+  const a = x1 === x2 ? y1 : x1, fwd = x1 === x2 ? y2 > y1 : x2 > x1;
+  return `<line class="fl" style="--o:${(((fwd ? a : -a) % 16) + 16) % 16}px" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+};
+let showFlow = true;
+const memo = new Map(), none = { h: [], v: [], o: [] };
+function amps(g, i) {
+  const f = S.flow?.[i]; if (!f || f.on.length !== g.rows.length) return none;
+  const k = JSON.stringify([f, g.rows]); let m = memo.get(i);
+  if (m?.k !== k) memo.set(i, m = { k, a: E.currents(g, f) });
+  return m.a;
+}
+const phase = () => `--ph:-${Math.round(performance.now() % 700)}ms`;
 const tx = (x, y, s, k = 's', a = 'middle') => `<text x="${x}" y="${y}" class="${k}" text-anchor="${a}">${esc(s)}</text>`;
 const short = (s, n = 6) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 const secs = v => (v / 1000).toFixed(1);
@@ -123,7 +149,7 @@ function drawLadder() {
   const cw = 76, ch = 72, x0 = 34, xc = x0 + COLS * cw, W = xc + 104, D = selDev();
   let y = 6, o = '';
   P.rungs.forEach((g, i) => {
-    const top = y; y += 26;
+    const top = y, I = amps(g, i); let fo = ''; y += 26;
     o += tx(x0 + 8, top + 18, g.note || `回路${i + 1}`, 'note', 'start') + tx(16, y + 41, i + 1);
     g.rows.forEach((w, r) => {
       const Y = y + r * ch + 36;
@@ -138,12 +164,13 @@ function drawLadder() {
           if (e.t === 'nc') o += ln(m - 13, Y + 13, m + 13, Y - 13, k && running);
           o += tx(m, Y - 18, e.d, 'd') + tx(m, Y + 28, short(E.dev(P, e.d).n));
         }
+        fo += fl(x, Y, x + cw, Y, I.h[r]?.[c]);
         if (isSel(i, r, c)) o += `<rect class="pick1" x="${x + 2}" y="${Y - 34}" width="${cw - 4}" height="68" rx="8"/>`;
         o += hit(i, r, c, x, Y - 36, cw, ch);
       }
       for (let c = 1; c <= COLS; c++) {
         const x = x0 + c * cw;
-        if (w.v[c]) o += ln(x, Y, x, Y + ch, live(i, r, c));
+        if (w.v[c]) { o += ln(x, Y, x, Y + ch, live(i, r, c)); fo += fl(x, Y, x, Y + ch, I.v[r]?.[c]); }
         if (joints(g, r, c) > 2) o += `<circle class="dot ${live(i, r, c) ? 'on' : ''}" cx="${x}" cy="${Y}" r="3.5"/>`;
       }
       const m = xc + 52;
@@ -152,6 +179,7 @@ function drawLadder() {
         if (d === D) o += `<rect class="same" x="${xc + 4}" y="${Y - 33}" width="96" height="66" rx="8"/>`;
         o += ln(xc, Y, m - 20, Y, on) + ln(m + 20, Y, W, Y, on) + `<circle class="w f ${hot && running ? 'on' : ''}" cx="${m}" cy="${Y}" r="15"/>`;
         o += `<rect class="f" x="${m - 8}" y="${Y - 18}" width="16" height="36"/>` + ln(m - 20, Y, m - 15, Y, on) + ln(m + 15, Y, m + 20, Y, on);
+        fo += fl(xc, Y, m - 17, Y, I.o[r]) + fl(m + 17, Y, W, Y, I.o[r]);
         const op = w.o.t === 'set' ? 'S' : w.o.t === 'rst' ? 'R' : d[0] === 'T' || d[0] === 'C' ? d[0] : '';
         if (op) o += tx(m, Y + 5, op, 'd');
         o += tx(m, Y - 21, d, 'd' + (hot && running ? ' on' : '')) + tx(m, Y + 30, (w.o.t === 'out' && amount(d)) || short(E.dev(P, d).n));
@@ -159,9 +187,9 @@ function drawLadder() {
       if (isSel(i, r, COLS)) o += `<rect class="pick1" x="${xc + 2}" y="${Y - 34}" width="100" height="68" rx="8"/>`;
       o += hit(i, r, COLS, xc, Y - 36, 104, ch);
     });
-    y += g.rows.length * ch + 6;
+    o += fo; y += g.rows.length * ch + 6;
   });
-  return `<svg viewBox="0 0 ${W + 6} ${y}" width="${W + 6}" height="${y}" style="max-width:100%;min-width:${Math.min(W, 440)}px;height:auto">${ln(x0, 26, x0, y - 6, running)}${ln(W, 26, W, y - 6)}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W + 6} ${y}" width="${W + 6}" height="${y}" style="max-width:100%;min-width:${Math.min(W, 440)}px;height:auto;${phase()}">${ln(x0, 26, x0, y - 6, running)}${ln(W, 26, W, y - 6)}${o}</svg>`;
 }
 
 // シーケンス図の記号。流れの向きを +x、縦書きの左側を -y として描き、向きに合わせて回す
@@ -181,6 +209,7 @@ function coilSym(o, k, on, a, half) {
   let s = ln(-half, 0, -10, 0, a) + ln(10, 0, half, 0, a);
   if (o.t !== 'out') return s + box;
   if (k === 'sl') return s + `<circle class="w f ${on ? 'on' : ''}" r="13"/>` + ln(-9, -9, 9, 9, on) + ln(-9, 9, 9, -9, on) + ln(-13, 0, -10, 0, a) + ln(10, 0, 13, 0, a);
+  if (k === 'm') return s + `<circle class="w f ${on ? 'on' : ''}" r="15"/>`;
   if (k === 'bz') return ln(-half, 0, -8, 0, a) + ln(8, 0, half, 0, a) + ln(-8, 0, -8, 8, a) + ln(8, 0, 8, 8, a) + `<path class="w f ${on ? 'on' : ''}" d="M-15 8H15A15 15 0 0 1-15 8Z"/>`;
   if (k === 'tlr') s += `<rect class="w f" x="-10" y="-31" width="20" height="14"/>` + ln(-10, -31, 10, -17) + ln(-10, -17, 10, -31);
   if (k === 'sv') s += `<path class="w" d="M-6-17V-26H6V-17"/>`;
@@ -204,13 +233,17 @@ function drawSeq() {
     if (V) return tx(x + 21, y - 8, a, k, 'start') + tx(x + 21, y + 9, b, 's', 'start') + (n ? tx(x + 21, y + 26, short(n, 5), 's', 'start') : '');
     return tx(x, y - 34 - up + (n ? 0 : 12), a + ' ' + b, k) + (n ? tx(x, y - 18 - up, short(n)) : '');
   };
-  let ac = V ? 64 : 78, o = '';
+  const flow = (al1, ac1, al2, ac2, i) => fl(...pt(al1, ac1), ...pt(al2, ac2), i);
+  let ac = V ? 64 : 78, o = '', fo = '', farP = 0, farN = 0;
   P.rungs.forEach((g, i) => {
+    const I = amps(g, i);
     g.rows.forEach((w, r) => {
       const A = ac + r * pitch;
+      if (I.h[r]?.[0]) farP = A; if (I.o[r]) farN = A;
       for (let c = 0; c < COLS; c++) {
         const e = w.c[c]; if (!e) continue;
         const a = live(i, r, c), k = closed(i, r, c, e);
+        if (show[c]) fo += flow(at[c], A, at[c + 1], A, I.h[r]?.[c]);
         if (!e.d) { if (show[c]) o += seg(at[c], A, at[c + 1], A, a); continue; }
         const m = at[c] + half, dv = E.dev(P, e.d);
         if (e.d === D) o += box(m, A, step - 6, 'same');
@@ -220,13 +253,15 @@ function drawSeq() {
       }
       if (w.v[0] === undefined) return;
       for (let c = 1; c <= COLS; c++) {
-        if (w.v[c]) o += seg(at[c], A, at[c], A + pitch, live(i, r, c));
+        if (w.v[c]) { o += seg(at[c], A, at[c], A + pitch, live(i, r, c)); fo += flow(at[c], A, at[c], A + pitch, I.v[r]?.[c]); }
         if (joints(g, r, c) > 2) { const [x, y] = pt(at[c], A); o += `<circle class="dot ${live(i, r, c) ? 'on' : ''}" cx="${x}" cy="${y}" r="3.5"/>`; }
       }
       if (w.o) {
         const m = at[COLS] + cs / 2, d = w.o.d, dv = E.dev(P, d), on = live(i, r, COLS), hot = running && (w.o.t === 'out' ? !!S.flow && on : on);
         if (d === D) o += box(m, A, cs - 8, 'same');
         o += place(m, A, coilSym(w.o, dv.k, hot, on, cs / 2));
+        fo += flow(at[COLS], A, m - 17, A, I.o[r]) + flow(m + 17, A, end, A, I.o[r]);
+        if (w.o.t === 'out' && dv.k === 'm') { const [x, y] = pt(m, A); o += tx(x, y + 5, 'M', 'd'); }
         if (w.o.t !== 'out') { const [x, y] = pt(m, A); o += tx(x, y + 5, w.o.t === 'set' ? 'S' : 'R', 'd'); }
         if (isSel(i, r, COLS)) o += box(m, A, cs - 6, 'pick1');
         o += label(m, A, E.sym(P, d), d, (w.o.t === 'out' && d[0] === 'T' && secs(dv.p * 100) + '秒') || (w.o.t === 'out' && d[0] === 'C' && dv.p + '回') || dv.n, hot, dv.k === 'sv' ? 14 : 5) + hitS(i, r, COLS, m, A, cs);
@@ -237,7 +272,7 @@ function drawSeq() {
   const far = ac - pitch + (V ? 90 : 44), W = V ? far + 14 : end + 34, H = V ? end + 26 : far + 6;
   const [px, py] = pt(bus, 26), [nx, ny] = pt(end, 26);
   const names = V ? tx(12, bus + 5, 'P', 'd') + tx(12, end + 5, 'N', 'd') : tx(bus, 15, 'P', 'd') + tx(end, 15, 'N', 'd');
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;min-width:${Math.round(W * .8)}px;height:auto">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;min-width:${Math.round(W * .8)}px;height:auto;${phase()}">${ln(px, py, ...pt(bus, far), running)}${ln(nx, ny, ...pt(end, far))}${names}${o}${farP ? flow(bus, 26, bus, farP, 1) : ''}${farN ? flow(end, farN, end, 26, 1) : ''}${fo}</svg>`;
 }
 function drawPics() {
   if (view !== 'seq') $('lad').innerHTML = drawLadder();
@@ -290,7 +325,8 @@ const icon = {
   cos: '<circle class="ring" cx="24" cy="24" r="21"/><rect class="cap knob" x="19" y="6" width="10" height="36" rx="5"/>',
   ls: '<rect class="ring" x="8" y="20" width="32" height="24" rx="4"/><path d="M24 20L36 8" stroke="var(--sub)" stroke-width="3"/><circle class="cap" cx="36" cy="9" r="6"/>',
   sl: '<circle class="halo" cx="24" cy="24" r="24"/><circle class="lamp" cx="24" cy="24" r="16"/>',
-  mc: '<circle class="lamp" cx="24" cy="24" r="21"/><path class="fan" fill="var(--sub)" d="M24 24C14 18 18 6 26 8C30 14 28 20 24 24C34 18 42 26 38 33C31 34 26 29 24 24C24 36 12 38 10 30C13 24 19 23 24 24Z"/>',
+  mc: '<path d="M4 24H12M36 24H44" stroke="var(--sub)" stroke-width="3"/><rect class="lamp" x="10" y="8" width="28" height="32" rx="4"/><path d="M15 27q3-13 6 0t6 0t6 0" fill="none" stroke="var(--sub)" stroke-width="2.5"/>',
+  m: '<circle class="lamp" cx="24" cy="24" r="21"/><path class="fan" fill="var(--sub)" d="M24 24C14 18 18 6 26 8C30 14 28 20 24 24C34 18 42 26 38 33C31 34 26 29 24 24C24 36 12 38 10 30C13 24 19 23 24 24Z"/>',
   bz: '<circle class="halo" cx="24" cy="24" r="24"/><path class="lamp" d="M8 20h8l12-10v28L16 28H8Z"/><path d="M33 17q6 7 0 14M38 12q10 12 0 24" fill="none" stroke="var(--sub)" stroke-width="2"/>',
   sv: '<path class="lamp" d="M6 22L24 32L6 42ZM42 22L24 32L42 42Z"/><path class="lamp" d="M16 5h16v13H16Z"/><path d="M24 18V32" stroke="var(--sub)" stroke-width="2"/>'
 };
@@ -298,7 +334,7 @@ let latch = false;
 function drawBoard() {
   const u = used(), xs = u.filter(d => d[0] === 'X'), ys = u.filter(d => d[0] === 'Y');
   const card = (d, n) => { const v = E.dev(P, d), t = d[0] === 'X' ? 'button' : 'div'; return `<${t} class="dv" data-o="${d}" title="${esc(v.n)}"><svg viewBox="0 0 48 48" aria-hidden="true">${icon[v.k]}</svg><b>${d} ${E.sym(P, d)}</b><span>${esc(v.n)}${n && n < 10 ? `（${n}）` : ''}</span></${t}>`; };
-  $('board').innerHTML = (xs.length ? `<div class="grp"><h3>入力<span class="kb">（数字キーでも押せます）</span></h3><div>` + xs.map((d, i) => card(d, i + 1)).join('') + '</div></div>' : '') + (ys.length ? '<div class="grp"><h3>出力</h3><div>' + ys.map(d => card(d)).join('') + '</div></div>' : '') || '<p class="empty">接点やコイルを置くと、ここにボタンとランプが並びます。</p>';
+  $('board').innerHTML = (xs.length ? `<div class="grp"><h3>入力<span class="kb">（数字キーでも押せます）</span></h3><div>` + xs.map((d, i) => card(d, i + 1)).join('') + '</div></div>' : '') + [['コイル', ['mc']], ['モーター', ['m']], ['ランプ', ['sl']], ['そのほか', ['bz', 'sv']]].map(([h, ks]) => { const l = ys.filter(d => ks.includes(P.devs[d].k)); return l.length ? `<div class="grp"><h3>${h}</h3><div>${l.map(d => card(d)).join('')}</div></div>` : ''; }).join('') || '<p class="empty">接点やコイルを置くと、ここにボタンとランプが並びます。</p>';
   lightBoard();
 }
 function lightBoard() {
@@ -314,6 +350,7 @@ function press(d, down) {
   if (down && !running) say('いまは一時停止中です。「運転」か「1スキャン」を押すと回路が動きます');
   E.readInputs(P, S, pressed); drawLive();
 }
+$('flow').onchange = e => { showFlow = e.target.checked; drawPics(); };
 const holding = new Map();
 $('board').addEventListener('pointerdown', e => { const b = e.target.closest('button[data-o]'); if (!b || e.button) return; holding.set(e.pointerId, b.dataset.o); press(b.dataset.o, true); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { const d = holding.get(e.pointerId); if (d) { holding.delete(e.pointerId); press(d, false); } });
@@ -372,7 +409,7 @@ function drawTabs() {
   for (const k of ['op', 'lint', 'dev']) $('p-' + k).hidden = k !== tab;
   $('ori').textContent = ori === 'v' ? '横書きにする' : '縦書きにする';
   $('run').textContent = running ? '一時停止' : '運転';
-  $('work').classList.toggle('editing', editing); $('ed').setAttribute('aria-pressed', editing); $('ed').textContent = editing ? '編集を閉じる' : '編集する';
+  $('work').classList.toggle('editing', editing); $('views').classList.toggle('stop', !running); $('ed').setAttribute('aria-pressed', editing); $('ed').textContent = editing ? '編集を閉じる' : '編集する';
   $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
 }
 function drawStat() {
@@ -423,7 +460,7 @@ for (const id of ['lad', 'seq']) {
     const [i, r, c] = h.dataset.p.split(',').map(Number); sel = { i, r, c }; drawIns(); drawPics(); drawLint();
   });
 }
-const KEYS = { a: 'no', b: 'nc', w: 'w', o: 'coil', p: 'or', v: 'v', Delete: 'del', Backspace: 'del' };
+const KEYS = { a: 'no', b: 'nc', w: 'w', o: 'coil', m: 'motor', l: 'lamp', p: 'or', v: 'v', Delete: 'del', Backspace: 'del' };
 const typing = t => t.matches?.('input:not([type=checkbox]),select,textarea') || t.closest?.('dialog');
 const digits = {};
 addEventListener('keydown', e => {
@@ -488,14 +525,14 @@ $('save').onclick = () => {
   a.download = `${lesson()?.name || '回路'}_${d.getMonth() + 1}月${d.getDate()}日.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 };
 $('pickf').onclick = () => $('fi').click();
-function load(t) { try { open(E.normalize(JSON.parse(t)), ''); $('d-file').close(); say('開きました'); } catch { $('msg').textContent = '回路のデータとして読めませんでした。ファイルや文字がまちがっていないか、見てみてください'; } }
-$('fi').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f && f.size > 1e6) $('msg').textContent = '回路のファイルではないようです'; else if (f) load(await f.text()); };
+function loadText(t) { try { open(E.normalize(JSON.parse(t)), ''); $('d-file').close(); say('開きました'); } catch { $('msg').textContent = '回路のデータとして読めませんでした。ファイルや文字がまちがっていないか、見てみてください'; } }
+$('fi').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f && f.size > 1e6) $('msg').textContent = '回路のファイルではないようです'; else if (f) loadText(await f.text()); };
 $('copy').onclick = () => copy($('copy'), $('txt')); $('curl').onclick = () => copy($('curl'), $('url'));
-$('load').onclick = () => load($('txt').value);
+$('load').onclick = () => loadText($('txt').value);
 if (own && 'serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 $('help').onclick = () => $('d-help').showModal();
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-$('keys').innerHTML = [['矢印', 'マスを移動'], ['A / B', 'a接点 / b接点を置く'], ['W / O', '横線 / コイルを置く'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
+$('keys').innerHTML = [['矢印', 'マスを移動'], ['A / B', 'a接点 / b接点を置く'], ['W', '横線を置く'], ['O / M / L', 'コイル / モーター / ランプを置く'], ['P', '選んだ接点と並列に、もう1つ接点を足す'], ['V', '選んだマスの右側に、下への縦線を引く・消す'], ['Delete', '消す'], ['1〜9', '入力ボタンを左から順に押す'], ['Ctrl + Z / Y', '戻る / 進む']].map(([a, b]) => `<div><dt><b>${a}</b></dt><dd>${b}</dd></div>`).join('');
 const chartWatch = new ResizeObserver(drawChart); chartWatch.observe($('chart'));
 E.readInputs(P, S, pressed); drawAll();
 }

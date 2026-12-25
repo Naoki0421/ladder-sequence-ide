@@ -2,13 +2,13 @@
 (function (g) {
   const COLS = 6;
   const LIMIT = { X: 8, Y: 8, M: 16, T: 8, C: 8 };
-  const PREFIX = { bs: 'BS', cos: 'COS', ls: 'LS', mc: 'MC', sl: 'SL', bz: 'BZ', sv: 'SV', r: 'R', tlr: 'TLR', ct: 'CT' };
+  const PREFIX = { bs: 'BS', cos: 'COS', ls: 'LS', mc: 'MC', m: 'MTR', sl: 'SL', bz: 'BZ', sv: 'SV', r: 'R', tlr: 'TLR', ct: 'CT' };
   const KINDS = {
     X: { bs: '押しボタン', cos: '切換スイッチ', ls: 'リミットスイッチ' },
-    Y: { mc: '電磁接触器', sl: 'ランプ', bz: 'ブザー', sv: '電磁弁' },
+    Y: { mc: 'コイル（電磁接触器）', m: 'モーター', sl: 'ランプ', bz: 'ブザー', sv: '電磁弁' },
     M: { r: '補助リレー' }, T: { tlr: 'タイマ' }, C: { ct: 'カウンタ' }
   };
-  const defKind = { X: 'bs', Y: 'sl', M: 'r', T: 'tlr', C: 'ct' };
+  const defKind = { X: 'bs', Y: 'mc', M: 'r', T: 'tlr', C: 'ct' };
   const validDev = d => typeof d === 'string' && /^[XYMTC]\d{1,2}$/.test(d) && +d.slice(1) < LIMIT[d[0]];
   const newDev = d => {
     const o = { n: '', k: defKind[d[0]] };
@@ -115,6 +115,38 @@
     s.scan++; s.t += dt;
   }
 
+  // 1回路の電流。接点と線は小さな抵抗、負荷は抵抗1とみなして、節点の電圧を解く
+  // 返り値は h=横（右向きが+）、v=縦（下向きが+）、o=負荷
+  function currents(rung, f) {
+    const { on, seen } = f, R = rung.rows.length, id = {}, G = [], GW = 100, GV = 1000;
+    const h = rung.rows.map(() => Array(COLS).fill(0)), v = rung.rows.map(() => Array(COLS + 1).fill(0)), o = Array(R).fill(0);
+    const loads = rung.rows.map((w, r) => !!(w.o && on[r]?.[COLS]));
+    if (!loads.some(Boolean)) return { h, v, o };
+    let n = 0;
+    for (let r = 0; r < R; r++) for (let c = 1; c <= COLS; c++) if (on[r][c]) id[r + ',' + c] = n++;
+    for (let i = 0; i < n; i++) G.push(new Float64Array(n + 1));
+    const at = (r, c) => id[r + ',' + c];
+    const cell = (r, c) => seen[r][c] && on[r][c] && on[r][c + 1], link = (r, c) => rung.rows[r].v[c] && r < R - 1 && on[r][c] && on[r + 1][c];
+    const join = (a, b, g) => { G[a][a] += g; G[b][b] += g; G[a][b] -= g; G[b][a] -= g; };
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < COLS; c++) if (cell(r, c)) { if (c) join(at(r, c), at(r, c + 1), GW); else { const a = at(r, 1); G[a][a] += GW; G[a][n] += GW; } }
+      for (let c = 1; c <= COLS; c++) if (link(r, c)) join(at(r, c), at(r + 1, c), GV);
+      if (loads[r]) G[at(r, COLS)][at(r, COLS)] += 1;
+    }
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const k = G[j][i] / G[i][i]; if (k) for (let m = i; m <= n; m++) G[j][m] -= k * G[i][m];
+    }
+    const V = new Float64Array(n);
+    for (let i = n - 1; i >= 0; i--) { let t = G[i][n]; for (let j = i + 1; j < n; j++) t -= G[i][j] * V[j]; V[i] = t / G[i][i]; }
+    const volt = (r, c) => c ? V[at(r, c)] : 1, cut = x => Math.abs(x) < .02 ? 0 : x;
+    for (let r = 0; r < R; r++) {
+      for (let c = 0; c < COLS; c++) if (cell(r, c)) h[r][c] = cut((volt(r, c) - volt(r, c + 1)) * GW);
+      for (let c = 1; c <= COLS; c++) if (link(r, c)) v[r][c] = cut((volt(r, c) - volt(r + 1, c)) * GV);
+      if (loads[r]) o[r] = volt(r, COLS);
+    }
+    return { h, v, o };
+  }
+
   const drivers = p => {
     const m = {};
     p.rungs.forEach((g, i) => g.rows.forEach((w, r) => { if (w.o) (m[w.o.d] = m[w.o.d] || []).push({ i, r, t: w.o.t }); }));
@@ -207,6 +239,6 @@
     return normalize(p);
   }
 
-  g.Engine = { COLS, LIMIT, KINDS, validDev, newRow, newRung, dev, sym, normalize, newState, conduct, readInputs, scan, dropStale, paths, lint, runTest, build };
+  g.Engine = { COLS, LIMIT, KINDS, validDev, newRow, newRung, dev, sym, normalize, newState, conduct, readInputs, scan, currents, dropStale, paths, lint, runTest, build };
   if (typeof module !== 'undefined') module.exports = g.Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

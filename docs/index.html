@@ -50,6 +50,7 @@ aside button:hover,aside [aria-current=true]{background:var(--sel)}aside [aria-c
 svg text{font-family:var(--ui);fill:var(--ink);user-select:none;-webkit-user-select:none}
 .w{stroke:var(--ink);stroke-width:1.8;fill:none;stroke-linecap:round}.w.on{stroke:var(--live);stroke-width:3.4}
 .f{fill:var(--bg)}.f.on{fill:var(--pink)}.dash{stroke-dasharray:3 3}
+.fl{stroke:light-dark(#ffc21a,#ffe27a);stroke-width:6;stroke-linecap:round;stroke-dasharray:.1 15.9;pointer-events:none;animation:fl .7s linear var(--ph) infinite}@keyframes fl{from{stroke-dashoffset:var(--o)}to{stroke-dashoffset:calc(var(--o) - 16px)}}.stop .fl{animation-play-state:paused}
 .dot{fill:var(--ink)}.dot.on{fill:var(--live)}
 .d{font-weight:700;font-size:14px}text.on{fill:var(--live)}.s{font-size:13px;fill:var(--sub)}.note{font:700 14px var(--maru)}
 .hit{fill:transparent;cursor:pointer}.hit:hover{fill:var(--key);fill-opacity:.1}
@@ -60,7 +61,7 @@ svg text{font-family:var(--ui);fill:var(--ink);user-select:none;-webkit-user-sel
 .pane{flex:1;overflow:auto;min-height:0}
 #p-op{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,6fr)}
 #board{display:flex;flex-wrap:wrap;gap:6px 8px;padding:10px 14px;align-content:flex-start}
-#board{gap:10px 26px!important}.grp>div{display:flex;flex-wrap:wrap;gap:4px 8px}
+#board{gap:8px 14px!important}.grp>div{display:flex;flex-wrap:wrap;gap:4px 8px}
 #board h3{flex:none;width:100%;margin:0;font-size:13px;color:var(--sub);font-weight:400;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .dv{width:84px;min-height:84px;padding:4px 2px;border:0;background:transparent;display:grid;justify-items:center;align-content:start;gap:1px;font-size:13px;line-height:1.35;white-space:normal;text-align:center;touch-action:none;user-select:none;-webkit-user-select:none}
 button.dv:hover{background:var(--soft)}.dv svg{width:46px;height:46px}.dv b{font-size:14px}.dv.on b{color:var(--live)}
@@ -70,7 +71,7 @@ button.dv:hover{background:var(--soft)}.dv svg{width:46px;height:46px}.dv b{font
 .dv .halo{fill:none}.dv.on .halo{fill:#ffd24a55}
 .dv .knob{transform-origin:24px 24px;transform:rotate(-40deg);transition:transform .12s}.dv.on .knob{transform:rotate(40deg)}
 .dv.on .fan{animation:sp .9s linear infinite;transform-origin:24px 24px}@keyframes sp{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.dv.on .fan{animation:none}.dv .knob{transition:none}}
+@media(prefers-reduced-motion:reduce){.fl{animation:none;stroke-dashoffset:var(--o)}.dv.on .fan{animation:none}.dv .knob{transition:none}}
 label.ck{display:inline-flex;gap:7px;align-items:center;cursor:pointer;color:var(--ink)}input[type=checkbox]{width:20px;height:20px;accent-color:var(--key)}
 #chart{padding:10px 14px;border-left:1px solid var(--line);overflow:auto}#chart svg{display:block;width:100%}
 .lints,.keys{margin:0;padding:6px 14px;list-style:none}.lints button{border:0;background:transparent;text-align:left;white-space:normal}.lints .bad{color:var(--red);font-weight:700}
@@ -103,7 +104,7 @@ aside{position:absolute;inset:0 auto 0 0;width:min(280px,84vw);z-index:20;box-sh
 button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 .dv,.pic,#chart{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 @media(hover:none){button:hover{background:var(--bg)}.go:hover{background:var(--go)}.ghost:hover,.tabs button:hover,button.dv:hover,.lints button:hover{background:transparent}aside button:hover{background:transparent}.tabs [aria-selected=true]:hover,aside [aria-current=true]:hover{background:var(--sel)}button:not(:disabled):active{background:var(--sel)}.go:not(:disabled):active{background:#b5341d}.hit:hover{fill:transparent}}
-@media(pointer:coarse){.kb{display:none}button,select,input[type=text],input[type=number]{min-height:44px}kbd{display:none}.split.h{height:16px;background:linear-gradient(var(--line) 0 0) center/100% 6px no-repeat}aside button{min-height:44px}.dv svg{width:58px;height:58px}.dv{width:92px}input[type=checkbox]{width:24px;height:24px}.bar{padding-block:3px}header{padding-block:4px}}
+@media(pointer:coarse){.kb{display:none}button,select,input[type=text],input[type=number]{min-height:44px}kbd{display:none}.split.h{height:16px;background:linear-gradient(var(--line) 0 0) center/100% 6px no-repeat}aside button{min-height:44px}.dv svg{width:58px;height:58px}.dv{width:80px}input[type=checkbox]{width:24px;height:24px}.bar{padding-block:3px}header{padding-block:4px}}
 /* 高さが足りない画面では、編集の道具を出し入れする */
 @media(max-height:880px),(max-width:900px){#ed{display:block}#work:not(.editing) #edit,#work:not(.editing) #ins{display:none}}
 @media(max-width:900px){#p-op{grid-template-columns:3fr 2fr}}
@@ -122,16 +123,16 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 <div><button id="ed"></button><button id="undo">戻る</button><button id="redo">進む</button><button id="reset">リセット</button><button id="step">1スキャン</button><button id="run" class="go">運転</button></div></div>
 <div id="say"></div>
 <div class="bar" id="edit"><div>
-<button data-a="no">a接点<kbd>A</kbd></button><button data-a="nc">b接点<kbd>B</kbd></button><button data-a="w">横線<kbd>W</kbd></button><button data-a="coil">コイル<kbd>O</kbd></button>
+<button data-a="no">a接点<kbd>A</kbd></button><button data-a="nc">b接点<kbd>B</kbd></button><button data-a="w">横線<kbd>W</kbd></button><button data-a="coil">コイル<kbd>O</kbd></button><button data-a="motor">モーター<kbd>M</kbd></button><button data-a="lamp">ランプ<kbd>L</kbd></button>
 <button data-a="or">並列を追加<kbd>P</kbd></button><button data-a="v">右に縦線<kbd>V</kbd></button><button data-a="del">消す<kbd>Del</kbd></button></div>
 <div><button data-a="add">回路を追加</button><button data-a="up" aria-label="回路を上へ">回路↑</button><button data-a="down" aria-label="回路を下へ">回路↓</button><button data-a="cut">回路を消す</button></div></div>
 <div class="bar" id="ins"></div>
 <div id="views">
 <div class="view" id="v-lad"><div class="vh"><h2>ラダー図</h2><small>マスを選んで編集</small></div><div class="pic" id="lad" tabindex="0" role="application" aria-label="ラダー図の編集。矢印キーで移動"></div></div>
-<div class="view" id="v-seq"><div class="vh"><h2>シーケンス図</h2><span class="sp"></span><button id="ori"></button></div><div class="pic" id="seq" tabindex="0" role="group" aria-label="シーケンス図"></div></div>
+<div class="view" id="v-seq"><div class="vh"><h2>シーケンス図</h2><small>赤は電圧あり、黄色の粒は電流</small><span class="sp"></span><button id="ori"></button></div><div class="pic" id="seq" tabindex="0" role="group" aria-label="シーケンス図"></div></div>
 </div>
 <div class="split h" id="sp"></div>
-<div id="out"><div class="bar"><div class="tabs" role="tablist" id="ot"><button role="tab" data-v="op">操作盤</button><button role="tab" data-v="lint">気づき</button><button role="tab" data-v="dev">デバイス</button></div><span class="sp"></span><label class="ck"><input type="checkbox" id="latch">押したままにする</label><label class="ck"><input type="checkbox" id="slow">ゆっくり</label></div>
+<div id="out"><div class="bar"><div class="tabs" role="tablist" id="ot"><button role="tab" data-v="op">操作盤</button><button role="tab" data-v="lint">気づき</button><button role="tab" data-v="dev">デバイス</button></div><span class="sp"></span><label class="ck"><input type="checkbox" id="flow" checked>電流の流れ</label><label class="ck"><input type="checkbox" id="latch">押したままにする</label><label class="ck"><input type="checkbox" id="slow">ゆっくり</label></div>
 <div class="pane" id="p-op"><div id="board"></div><div id="chart"></div></div><div class="pane" id="p-lint"></div><div class="pane" id="p-dev"></div></div>
 <div id="stat" role="status"></div>
 </section></main>
@@ -140,8 +141,9 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 <section class="own"><h2>みんなに配る</h2><div id="give"><div id="qr"></div><div><p>QRコードを読むか、リンクを開くと、いまの回路が開きます。回路はリンクの中に入っているので、名前などの個人情報は書かないようにしましょう。</p><input type="text" id="url" readonly aria-label="配るリンク"><div class="acts l"><button id="curl" class="go">リンクをコピー</button></div></div></div></section>
 <details><summary>文字のデータで受けわたす</summary><textarea id="txt" aria-label="回路のデータ" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea><div class="acts l"><button id="copy">コピー</button><button id="load">この文字から開く</button></div></details>
 <div class="acts"><button data-close>閉じる</button></div></dialog>
-<dialog id="d-help"><h2>使い方</h2><p>マスを選んで、上のボタンかキーで部品を置きます。となりのシーケンス図は、ラダー図に合わせて自動で描きかわります。運転中は、電気が通っているところが赤くなります。</p>
+<dialog id="d-help"><h2>使い方</h2><p>マスを選んで、上のボタンかキーで部品を置きます。となりのシーケンス図は、ラダー図に合わせて自動で描きかわります。運転中は、電圧が来ているところが赤くなり、電流が流れているところを黄色の粒が動きます。赤くても粒がないところは、まだ負荷までつながっていません。</p>
 <dl class="keys" id="keys"></dl><p style="margin-top:12px">デバイスは、X＝入力、Y＝出力、M＝補助リレー、T＝タイマ、C＝カウンタです。書き方はメーカーを決めず、共通するところだけにしています。</p>
+<p>シーケンス図の負荷は、コイル（四角）、モーター（Mの丸）、ランプ（×の丸）に分かれています。接点を持っているのはコイルだけです。ラダー図では、PLCの決まりどおり、どの負荷も同じ丸かっこで書きます。</p>
 <p>シーケンス図は、同じ動きをリレーで組んだときの図です。ラダーはPLCと同じように上から順に計算しているので、本物のリレー回路とは一瞬の動きがちがうことがあります。図記号はJIS C 0617の形をもとに簡略化しています。</p><div class="acts"><button data-close>閉じる</button></div></dialog>
 <script src="qrcode.js"></script><script src="engine.js"></script><script src="lessons.js"></script><script src="ui.js"></script>
 </body></html>
