@@ -8,8 +8,9 @@ const { chromium } = require('playwright'), A = require('assert'), U = process.a
     A.equal(await g.evaluate(() => document.documentElement.scrollWidth), w);
     A(await g.evaluate(() => { const l = document.getElementById('lad'); return l.scrollWidth <= l.clientWidth; }), n + ' ladder fits'); await g.tap('[data-o=X0]'); await g.waitForTimeout(150); await g.screenshot({ path: `/tmp/${n}.png` });
     await g.tap('#lad [data-p="1,0,0"]'); A(!(await g.locator('#ins').isVisible())); A.match(await g.locator('#ins').textContent(), /a接点/); A.equal(await g.locator('#dl').inputValue(), 'Y');
+    if (n === 'old') { await g.tap('#ed'); A(await g.evaluate(() => document.getElementById('edit').lastElementChild.getBoundingClientRect().right <= innerWidth), 'toolbar 1024'); }
     if (n === 'land') {
-      await g.tap('#ed'); await g.waitForTimeout(100); await g.screenshot({ path: '/tmp/landed.png' });
+      await g.tap('#ed'); await g.waitForTimeout(100); A(await g.evaluate(() => { const e = document.getElementById('edit'); return e.offsetHeight < 60 && e.lastElementChild.getBoundingClientRect().right <= innerWidth; }), 'toolbar one line'); await g.screenshot({ path: '/tmp/landed.png' });
       await g.fill('#gn', '配るテスト'); await g.locator('#gn').blur(); await g.tap('#file'); await g.waitForTimeout(300); await g.screenshot({ path: '/tmp/give.png' });
       const url = await g.locator('#url').inputValue(); console.log('link length', url.length); A(await g.locator('#qr svg').count());
       const k = await mk(w, h); await k.goto(url); await k.reload(); 

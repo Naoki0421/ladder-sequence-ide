@@ -68,7 +68,7 @@ button.dv:hover{background:var(--soft)}.dv svg{width:46px;height:46px}.dv b{font
 .dv .cap{fill:light-dark(#4aa3d2,#4aa3d2);stroke:#1d6c96;stroke-width:1.5}.dv.on .cap{fill:var(--go);stroke:#8e2512}
 .dv .ring{fill:light-dark(#dfe9ee,#4a6675);stroke:var(--sub)}
 .dv .lamp{fill:light-dark(#eef4f7,#28414e);stroke:var(--sub);stroke-width:1.5}.dv.on .lamp{fill:#ffd24a;stroke:#c98a00}
-.dv .halo{fill:none}.dv.on .halo{fill:#ffd24a55}
+.dv .arc{fill:none;stroke:var(--go);stroke-width:5}.dv .halo{fill:none}.dv.on .halo{fill:#ffd24a55}
 .dv .knob{transform-origin:24px 24px;transform:rotate(-40deg);transition:transform .12s}.dv.on .knob{transform:rotate(40deg)}
 .dv.on .fan{animation:sp .9s linear infinite;transform-origin:24px 24px}@keyframes sp{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.fl{animation:none;stroke-dashoffset:var(--o)}.dv.on .fan{animation:none}.dv .knob{transition:none}}
@@ -109,6 +109,7 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 @media(max-height:880px),(max-width:900px){#ed{display:block}#work:not(.editing) #edit,#work:not(.editing) #ins{display:none}}
 @media(max-width:900px){#p-op{grid-template-columns:3fr 2fr}}
 @media(max-height:880px){#out{height:204px}#stat{display:none}#say{padding-block:5px;max-height:84px;line-height:1.5}}
+@media(pointer:coarse) and (min-width:1000px){#edit{padding-inline:8px;gap:4px;flex-wrap:nowrap}#edit>div{gap:4px;flex-wrap:nowrap}#edit button{padding-inline:7px}}
 @media(max-width:760px),(max-height:620px){#say{max-height:none}}
 </style><!--site--></head><body>
 <header>
@@ -123,9 +124,9 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 <div><button id="ed"></button><button id="undo">戻る</button><button id="redo">進む</button><button id="reset">リセット</button><button id="step">1スキャン</button><button id="run" class="go">運転</button></div></div>
 <div id="say"></div>
 <div class="bar" id="edit"><div>
-<button data-a="no">a接点<kbd>A</kbd></button><button data-a="nc">b接点<kbd>B</kbd></button><button data-a="w">横線<kbd>W</kbd></button><button data-a="coil">コイル<kbd>O</kbd></button><button data-a="motor">モーター<kbd>M</kbd></button><button data-a="lamp">ランプ<kbd>L</kbd></button>
-<button data-a="or">並列を追加<kbd>P</kbd></button><button data-a="v">右に縦線<kbd>V</kbd></button><button data-a="del">消す<kbd>Del</kbd></button></div>
-<div><button data-a="add">回路を追加</button><button data-a="up" aria-label="回路を上へ">回路↑</button><button data-a="down" aria-label="回路を下へ">回路↓</button><button data-a="cut">回路を消す</button></div></div>
+<button data-a="no">a接点<kbd>A</kbd></button><button data-a="nc">b接点<kbd>B</kbd></button><button data-a="w">横線<kbd>W</kbd></button><button data-a="coil">コイル<kbd>O</kbd></button><button data-a="motor">モーター<kbd>M</kbd></button><button data-a="lamp">ランプ<kbd>L</kbd></button><button data-a="timer">タイマ<kbd>T</kbd></button>
+<button data-a="or">並列追加<kbd>P</kbd></button><button data-a="v">縦線<kbd>V</kbd></button><button data-a="del">消す<kbd>Del</kbd></button></div>
+<div><button data-a="add">回路追加</button><button data-a="up" aria-label="回路を上へ">回路↑</button><button data-a="down" aria-label="回路を下へ">回路↓</button><button data-a="cut">回路削除</button></div></div>
 <div class="bar" id="ins"></div>
 <div id="views">
 <div class="view" id="v-lad"><div class="vh"><h2>ラダー図</h2><small>マスを選んで編集</small></div><div class="pic" id="lad" tabindex="0" role="application" aria-label="ラダー図の編集。矢印キーで移動"></div></div>
@@ -143,7 +144,7 @@ button,select,input,.dv,label{touch-action:manipulation}.dv{touch-action:none}
 <div class="acts"><button data-close>閉じる</button></div></dialog>
 <dialog id="d-help"><h2>使い方</h2><p>マスを選んで、上のボタンかキーで部品を置きます。となりのシーケンス図は、ラダー図に合わせて自動で描きかわります。運転中は、電圧が来ているところが赤くなり、電流が流れているところを黄色の粒が動きます。赤くても粒がないところは、まだ負荷までつながっていません。</p>
 <dl class="keys" id="keys"></dl><p style="margin-top:12px">デバイスは、X＝入力、Y＝出力、M＝補助リレー、T＝タイマ、C＝カウンタです。書き方はメーカーを決めず、共通するところだけにしています。</p>
-<p>シーケンス図の負荷は、コイル（四角）、モーター（Mの丸）、ランプ（×の丸）に分かれています。接点を持っているのはコイルだけです。ラダー図では、PLCの決まりどおり、どの負荷も同じ丸かっこで書きます。</p>
+<p>シーケンス図の負荷は、コイル（四角）、モーター（Mの丸）、ランプ（×の丸）、タイマ（×の箱がついた四角）に分かれています。モーターとランプは接点を持っていません。ラダー図では、PLCの決まりどおり、どの負荷も同じ丸かっこで書きます。</p>
 <p>シーケンス図は、同じ動きをリレーで組んだときの図です。ラダーはPLCと同じように上から順に計算しているので、本物のリレー回路とは一瞬の動きがちがうことがあります。図記号はJIS C 0617の形をもとに簡略化しています。</p><div class="acts"><button data-close>閉じる</button></div></dialog>
 <script src="qrcode.js"></script><script src="engine.js"></script><script src="lessons.js"></script><script src="ui.js"></script>
 </body></html>
